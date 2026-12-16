@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.2.2 beta — 16/12/2026
+- Removida a barra do topo do app embutido ("Entrar pela aba nova"/"Recarregar") e a recarga ao voltar: com o FitFlow 1.5.9 o login com Google já abre aba nova e o quadro entra sozinho.
+
 ## 0.2.1 beta — 16/12/2026
 - Quadro do app preso no 403 do Google: botão "Recarregar"; e se o quadro saiu da página inicial (onLoad > 1), recarrega sozinho ao voltar para a aba do painel.
 

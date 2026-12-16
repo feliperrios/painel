@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi } from "./api.js";
 import { APP_VERSION, APP_CHANNEL, APP_BUILD } from "./version.js";
 import { NOVIDADES } from "./novidades.js";
@@ -206,26 +206,11 @@ function ModuloExterno({ m }) {
   return <AppEmbutido m={m} />;
 }
 
-// O app abre aqui dentro. O Google bloqueia login dentro de quadro (erro 403): o login é feito numa aba nova
-// e, ao voltar para o painel, o quadro recarrega uma vez e já abre logado (mesmo site .orbehub.app).
+// O app abre aqui dentro. O login com Google de cada app abre numa aba nova por conta própria (ex.: FitFlow 1.5.9).
 function AppEmbutido({ m }) {
-  const [rodada, setRodada] = useState(0);
-  const [esperando, setEsperando] = useState(false);
-  const cargas = useRef(0); // >1 = o quadro saiu da página inicial (ex.: foi para o login do Google e travou no 403)
-  const recarregar = () => { cargas.current = 0; setEsperando(false); setRodada((n) => n + 1); };
-  useEffect(() => {
-    const volta = () => { if (document.visibilityState === "visible" && (esperando || cargas.current > 1)) recarregar(); };
-    document.addEventListener("visibilitychange", volta);
-    return () => document.removeEventListener("visibilitychange", volta);
-  }, [esperando]);
   return (
     <div className="frame">
-      <div className="fbar">
-        <span className="small"><b>Não use o botão do Google aqui dentro.</b> <span className="mu">Entre pela aba nova e volte: o {m.nome} recarrega já logado.</span></span>
-        <button className="btn sm sec" onClick={recarregar}>Recarregar</button>
-        <a className="btn sm" href={m.url} target="_blank" rel="noopener noreferrer" onClick={() => setEsperando(true)}><Ic k="ext" size={16} /> Entrar pela aba nova</a>
-      </div>
-      <div className="fbody"><iframe key={m.id + rodada} onLoad={() => { cargas.current += 1; }} title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>
+      <div className="fbody"><iframe key={m.id} title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>
     </div>
   );
 }

@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.2.2",
+    data: "16/12/2026",
+    itens: ["Os apps abrem direto na tela, sem a barra de aviso no topo. O login com Google do FitFlow já abre a aba nova sozinho."],
+  },
+  {
     versao: "0.2.1",
     data: "16/12/2026",
     itens: ["Se o app travar na tela de erro do Google, use \"Recarregar\" (ou troque de aba e volte: ele volta sozinho)."],

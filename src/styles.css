@@ -85,8 +85,6 @@ button { cursor: pointer; background: none; border: 0; }
 /* app embutido */
 .bn.main.app { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.fbar { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--bd); }
-.fbar span { flex: 1; min-width: 0; }
 .frame .fbody { flex: 1; position: relative; min-height: 0; }
 /* absoluto: o Safari do iPhone ignora flex:1 em iframe e o deixa baixo */
 .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
@@ -197,8 +195,6 @@ button { cursor: pointer; background: none; border: 0; }
   .seg .on { background: #243040; color: var(--tx); }
   .hide-m { display: none !important; }
   .bn.main.app { height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 480px; }
-  .fbar { flex-direction: column; align-items: stretch; gap: 8px; }
-  .fbar .btn { justify-content: center; }
   .side.grow { height: auto; }
   .tr { grid-template-columns: 1fr auto; }
   .tr.th { display: none; }
