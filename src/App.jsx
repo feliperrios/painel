@@ -427,6 +427,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [menu, setMenu] = useState(false);
   const [novidade, setNovidade] = useState(null);
+  const [erroCarga, setErroCarga] = useState("");
 
   const avisar = useCallback((msg, ok = false) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 4500); }, []);
 
@@ -450,10 +451,10 @@ export default function App() {
       setCatalogo(mods);
       setModulos(mods.filter((m) => m.id in lib).map((m) => ({ ...m, validade: lib[m.id] })));
       setMaster(sou === true);
-      setComp(cs); setTarefas(ts);
+      setComp(cs); setTarefas(ts); setErroCarga("");
     } catch (e) {
       if (e.expired) { setUser(null); return; }
-      avisar(e.message);
+      setErroCarga(e.message);
     }
   }, [avisar]);
 
@@ -541,7 +542,8 @@ export default function App() {
       {!aberto ? (
         <main className="home">
           <h1>{saudacao()}, {nome} <span className="mu">{hojeLongo()}</span></h1>
-          {!cards.length && <div className="bn vazio"><p>Nenhum módulo liberado para <b>{user.email}</b> ainda.</p><p className="mu small">Fale com a Orbe para liberar o acesso.</p></div>}
+          {erroCarga && <div className="bn vazio"><p className="err" style={{ marginTop: 0 }}>Não foi possível carregar seus módulos: {erroCarga}</p><button className="btn sm" style={{ marginTop: 10, alignSelf: "flex-start" }} onClick={() => carregar(user)}>Tentar de novo</button></div>}
+          {!erroCarga && !cards.length && <div className="bn vazio"><p>Nenhum módulo liberado para <b>{user.email}</b> ainda.</p><p className="mu small">Fale com a Orbe para liberar o acesso.</p></div>}
           <div className="bento">
             {cards.map((m, i) => {
               const p = previa(m);
