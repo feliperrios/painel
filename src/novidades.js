@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.3.3",
+    data: "16/12/2026",
+    itens: ["Estudos: a sincronização com o Notion passa a funcionar."],
+  },
+  {
     versao: "0.3.2",
     data: "16/12/2026",
     itens: ["A aba do navegador agora se chama \"Painel Orbe Hub\"."],
