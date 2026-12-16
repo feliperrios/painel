@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.10.2 beta — 16/12/2026
+- Conferir extrato: `.gas-topo` sticky (título, status, + CSV/+ Prints compactos, seletor). Sem botão Registrar: cada categorização grava na hora (upsert merge por user_id,chave + regra); automáticos (regra/Entrada, não-print) gravados ao ler; Ignorar apaga se já salvo; × em salvo pede confirmação e apaga. Pendentes em localStorage `orbe_fin_rascunho_<user id>` ("Continuar conferência (N)"). Mesmo remetente sem categoria acompanha. Sem SQL.
+
 ## 0.10.1 beta — 16/12/2026
 - Gastos: cards de categoria viram caixa de seleção (`Seletor`): ordem alfabética, 10 opções visíveis com rolagem, "+ Nova categoria" fixa no fim, × exclui a categoria (apaga as regras dela; gastos mantêm o rótulo). Filtro com "Todas as categorias" e "× tirar filtro". Lista de categorias em `user_metadata.financeiro_categorias` (sem SQL).
 
