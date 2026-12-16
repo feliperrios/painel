@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.3.2 beta — 16/12/2026
+- Título da aba: "Painel Orbe Hub".
+
 ## 0.3.1 beta — 16/12/2026
 - Favicon em PNG 32px + favicon.ico + apple-touch-icon 180px (Safari ignora o SVG e mostrava o ícone do site da Orbe).
 
