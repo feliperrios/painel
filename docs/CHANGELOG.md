@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.7.0 beta — 16/12/2026
+- Login único com o FitFlow 1.6.0 (mesmo Supabase): o FitFlow embutido pede `orbe:pedir-sessao` por postMessage e o painel responde `orbe:sessao` com `{ access_token, expires_at }` (renovado se preciso). Só para origens em `APPS_LOGIN_UNICO` (hoje https://fitflow.orbehub.app); o refresh token nunca sai do painel. Sem SQL.
+
 ## 0.6.0 beta — 16/12/2026
 - Módulo Tela cheia: caixinhas por módulo liberado (+ To-do); escolha salva em `user_metadata.painel_telacheia` (sem SQL). "Abrir tela cheia" usa a tela cheia do navegador quando existe e mostra os marcados em mosaico automático (1, 2, 2×2, 3 colunas) com relógio; apps com endereço em quadro, Agenda com calendário, Estudos/IAs com a própria tela.
 
