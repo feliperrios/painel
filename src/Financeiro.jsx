@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import Gastos from "./Gastos.jsx";
 
 // Financeiro, 1ª parte: contas a vencer (visual: tabela da opção 5 + cards de colunas da opção 3).
 // Dados no Supabase compartilhado, schema "financeiro" (SQL 2026-12-16_v050_financeiro.sql).
@@ -7,11 +8,11 @@ const PASSO = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12,
 const REPETE = { mensal: "mensal", bimestral: "a cada 2 meses", trimestral: "a cada 3 meses", semestral: "a cada 6 meses", anual: "anual", unica: "uma vez" };
 const MOEDA = { EUR: "€", BRL: "R$" };
 const pad = (n) => String(n).padStart(2, "0");
-const mesDe = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-const somaMes = (m, n) => { const [a, b] = m.split("-").map(Number); return mesDe(new Date(a, b - 1 + n, 1)); };
+export const mesDe = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+export const somaMes = (m, n) => { const [a, b] = m.split("-").map(Number); return mesDe(new Date(a, b - 1 + n, 1)); };
 const difMes = (a, b) => { const [x, y] = a.split("-").map(Number); const [z, w] = b.split("-").map(Number); return (x - z) * 12 + (y - w); };
-const nomeMes = (m) => { const [a, b] = m.split("-").map(Number); const t = new Date(a, b - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
-const dinheiro = (v, moeda) => `${MOEDA[moeda]} ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const nomeMes = (m) => { const [a, b] = m.split("-").map(Number); const t = new Date(a, b - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+export const dinheiro = (v, moeda) => `${MOEDA[moeda] || moeda} ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // A conta vence neste mês? (respeita início, fim e repetição)
 export const venceNoMes = (c, mes) => {
@@ -28,7 +29,22 @@ export const vencimento = (c, mes) => {
 
 const VAZIA = { nome: "", valor: "", moeda: "EUR", dia: "", repete: "mensal", inicio: "", fim: "", categoria: "" };
 
+// Abas do módulo: Contas a vencer | Gastos (importados do CSV do banco).
 export default function Financeiro({ api, avisar }) {
+  const [aba, setAba] = useState("contas");
+  return (
+    <div className="fin">
+      <div className="fin-abas" role="tablist">
+        {[["contas", "Contas a vencer"], ["gastos", "Gastos"]].map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{t}</button>
+        ))}
+      </div>
+      {aba === "contas" ? <Contas api={api} avisar={avisar} /> : <Gastos api={api} avisar={avisar} />}
+    </div>
+  );
+}
+
+function Contas({ api, avisar }) {
   const hoje = new Date();
   const hojeTxt = `${mesDe(hoje)}-${pad(hoje.getDate())}`;
   const [mes, setMes] = useState(mesDe(hoje));
