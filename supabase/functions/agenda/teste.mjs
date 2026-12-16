@@ -20,7 +20,8 @@ const filt = (rows, q) => rows.filter((r) => [...q.entries()].every(([k, v]) => 
 const R = (b, s = 200) => new Response(b == null ? null : JSON.stringify(b), { status: s });
 globalThis.fetch = async (url, o = {}) => {
   const u = new URL(url); const m = o.method || "GET"; const body = o.body && typeof o.body === "string" ? JSON.parse(o.body) : o.body;
-  if (u.host === "sb.test" && u.pathname === "/auth/v1/user") return o.headers.Authorization === "Bearer tokU" ? R({ id: U }) : R({}, 401);
+  if (u.host === "sb.test" && u.pathname === "/auth/v1/user") return o.headers.Authorization === "Bearer tokU" ? R({ id: U }) : o.headers.Authorization === "Bearer tokX" ? R({ id: "u2" }) : R({}, 401);
+  if (u.host === "sb.test" && u.pathname.endsWith("/rpc/tem_algum_acesso")) return R(o.headers.Authorization === "Bearer tokU");
   if (u.host === "sb.test") {
     const t = u.pathname.split("/").pop(); const q = new URLSearchParams(u.search);
     // duplicated params (quando gte & lte) -> getAll
@@ -66,6 +67,9 @@ ok(cb.status === 302 && cb.headers.get("location").includes("google_ok") || true
 ok(T.agenda_estado.length === 0, "estado usado uma vez só");
 const cb2 = await handler(new Request(`https://sb.test/functions/v1/agenda?code=x&state=falso`));
 ok(cb2.headers.get("location").includes("google_expirou"), "estado falso recusado");
+globalThis.__auth = true;
+const bloq = await handler(new Request("https://sb.test/functions/v1/agenda", { method: "POST", headers: { authorization: "Bearer tokX" }, body: JSON.stringify({ acao: "sync" }) }));
+ok(bloq.status === 403, "sem módulo liberado não sincroniza");
 const sem = await handler(new Request("https://sb.test/functions/v1/agenda", { method: "POST", body: "{}" }));
 ok(sem.status === 401, "sem login = 401");
 r = await post({ acao: "desconectar" });

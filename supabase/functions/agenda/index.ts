@@ -45,6 +45,16 @@ async function usuario(req: Request): Promise<string | null> {
   return (await r.json()).id ?? null;
 }
 
+// Sem nenhum módulo liberado no painel = sem Agenda (mesma regra do banco: painel.tem_algum_acesso)
+async function temAcesso(req: Request): Promise<boolean> {
+  const r = await fetch(`${SB}/rest/v1/rpc/tem_algum_acesso`, {
+    method: "POST",
+    headers: { apikey: SR, Authorization: req.headers.get("authorization") ?? "", "Content-Type": "application/json", "Content-Profile": "painel" },
+    body: "{}",
+  });
+  return r.ok && (await r.json()) === true;
+}
+
 async function tokenGoogle(uid: string): Promise<string | null> {
   const [c] = await db(`agenda_contas?select=refresh_token&user_id=eq.${uid}&provedor=eq.google`);
   if (!c) return null;
@@ -147,6 +157,7 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return json({ erro: "Método não permitido" }, 405);
     const uid = await usuario(req);
     if (!uid) return json({ erro: "Sessão expirada. Entre novamente." }, 401);
+    if (!(await temAcesso(req))) return json({ erro: "Acesso ao painel não liberado." }, 403);
     const { acao, id } = await req.json().catch(() => ({}));
 
     if (acao === "conectar") {

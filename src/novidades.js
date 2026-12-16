@@ -1,6 +1,14 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.5.0",
+    data: "16/12/2026",
+    itens: [
+      "Conta nova no painel já entra com Agenda e Tela cheia liberadas.",
+      "Quem não tem nenhum módulo liberado não entra no painel (nem Agenda e To-do).",
+    ],
+  },
+  {
     versao: "0.4.1",
     data: "16/12/2026",
     itens: ["Estudos: botões « e » no topo do editor escondem a lista de cursos (esquerda) e a Agenda/To-do (direita) para ler sem distração."],

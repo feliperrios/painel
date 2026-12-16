@@ -1,5 +1,9 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.5.0 beta — 16/12/2026
+- SQL `2026-12-16_v040_acesso_padrao.sql`: módulo `telacheia` no catálogo; `painel.tem_algum_acesso()`; `painel.entrar()` (conta que nunca teve acesso ganha agenda + telacheia; bloqueio da Gerência continua valendo); RLS de compromissos/tarefas exige algum módulo liberado.
+- Tela "Acesso não liberado" para quem não tem módulo (master nunca). Função `agenda` recusa (403) quem não tem módulo — publicar a função de novo.
+
 ## 0.4.1 beta — 16/12/2026
 - Estudos (computador): botão « / » à esquerda da barra do editor recolhe a lista de cursos; à direita recolhe Agenda e To-do (estado não é salvo; no celular já são abas).
 

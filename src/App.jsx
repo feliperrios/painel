@@ -719,6 +719,7 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [novidade, setNovidade] = useState(null);
   const [erroCarga, setErroCarga] = useState("");
+  const [pronto, setPronto] = useState(false); // módulos já carregados
   const [google, setGoogle] = useState(null); // null = verificando | false | true
   const [sincronizando, setSincronizando] = useState(false);
   const [semLado, setSemLado] = useState(false); // Estudos em modo leitura: esconde Agenda e To-do
@@ -734,6 +735,8 @@ export default function App() {
     const hoje = ymd(new Date());
     const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
     try {
+      // conta nova no painel ganha Agenda + Tela cheia (regra no banco: painel.entrar)
+      await api.rpc("entrar").catch(() => {});
       const [mods, meus, sou, cs, ts] = await Promise.all([
         api.db("modulos?select=*&order=ordem"),
         api.db(`acessos?select=modulo,validade&email=eq.${encodeURIComponent(u.email)}&ativo=is.true&or=(validade.is.null,validade.gte.${hoje})`),
@@ -745,7 +748,7 @@ export default function App() {
       setCatalogo(mods);
       setModulos(mods.filter((m) => m.id in lib).map((m) => ({ ...m, validade: lib[m.id] })));
       setMaster(sou === true);
-      setComp(cs); setTarefas(ts); setErroCarga("");
+      setComp(cs); setTarefas(ts); setErroCarga(""); setPronto(true);
     } catch (e) {
       if (e.expired) { setUser(null); return; }
       setErroCarga(e.message);
@@ -821,11 +824,23 @@ export default function App() {
     },
   }), [avisar, google, sincronizando, sincronizar, lerComp]);
 
-  const sair = async () => { await api.signOut(); setUser(null); setAberto(null); setMenu(false); };
+  const sair = async () => { await api.signOut(); setPronto(false); setModulos([]); setMaster(false); setUser(null); setAberto(null); setMenu(false); };
   const fecharNovidade = () => { try { localStorage.setItem("orbe_painel_novidades", APP_VERSION); } catch { /* ignora */ } setNovidade(null); };
 
   if (user === undefined) return <div className="loading"><i className="orb" /></div>;
   if (!user) return <Login erro={erroLogin} />;
+
+  // Sem nenhum módulo liberado (e sem ser master): sem painel. O banco também bloqueia Agenda e To-do (RLS).
+  if (pronto && !master && !modulos.length && !erroCarga) return (
+    <div className="login">
+      <div className="lbox">
+        <Logo />
+        <h1>Acesso não liberado</h1>
+        <p className="mu"><b>{user.email}</b> não tem nenhum módulo liberado no momento. Fale com a Orbe para liberar.</p>
+        <button className="btn full" onClick={sair}>Sair</button>
+      </div>
+    </div>
+  );
 
   const cards = master ? [...modulos, { id: "gerencia", nome: "Gerência", descricao: "Acessos de todos" }] : modulos;
   const abrir = (m) => { setAberto(m); setAba("mod"); window.scrollTo(0, 0); };
