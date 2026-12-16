@@ -1,6 +1,16 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.11.0",
+    data: "16/12/2026",
+    itens: [
+      "Financeiro abre no novo Resumo: gráfico redondo das saídas por categoria, entradas, saídas, contas a pagar e seus pockets.",
+      "\"Subir print dos pockets\" lê a tela de pockets do Revolut; você confere nomes e saldos e salva (cada print fica no histórico).",
+      "Nova aba Regras e metas: defina a meta de cada pocket (salva ao sair do campo). As regras entram quando você definir como serão.",
+      "Contas a vencer: o valor já sai formatado enquanto você digita, e a caixa de moeda ficou do tamanho dos outros campos.",
+    ],
+  },
+  {
     versao: "0.10.2",
     data: "16/12/2026",
     itens: [

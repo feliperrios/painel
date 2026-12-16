@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Gastos from "./Gastos.jsx";
+import Resumo, { RegrasMetas } from "./Resumo.jsx";
 
 // Financeiro, 1ª parte: contas a vencer (visual: tabela da opção 5 + cards de colunas da opção 3).
 // Dados no Supabase compartilhado, schema "financeiro" (SQL 2026-12-16_v050_financeiro.sql).
@@ -27,19 +28,24 @@ export const vencimento = (c, mes) => {
   return `${mes}-${pad(Math.min(c.dia, new Date(a, b, 0).getDate()))}`;
 };
 
+// Máscara do valor: digita só números e vira 1.234,56 (centavos entram pela direita).
+const mascara = (txt) => { const d = String(txt).replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12); return d ? (Number(d) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""; };
 const VAZIA = { nome: "", valor: "", moeda: "EUR", dia: "", repete: "mensal", inicio: "", fim: "", categoria: "" };
 
-// Abas do módulo: Contas a vencer | Gastos (importados do CSV do banco).
+// Abas do módulo: Resumo | Contas a vencer | Gastos (extrato) | Regras e metas.
 export default function Financeiro({ api, avisar }) {
-  const [aba, setAba] = useState("contas");
+  const [aba, setAba] = useState("resumo");
   return (
     <div className="fin">
       <div className="fin-abas" role="tablist">
-        {[["contas", "Contas a vencer"], ["gastos", "Gastos"]].map(([k, t]) => (
+        {[["resumo", "Resumo"], ["contas", "Contas a vencer"], ["gastos", "Gastos"], ["regras", "Regras e metas"]].map(([k, t]) => (
           <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{t}</button>
         ))}
       </div>
-      {aba === "contas" ? <Contas api={api} avisar={avisar} /> : <Gastos api={api} avisar={avisar} />}
+      {aba === "resumo" ? <Resumo api={api} avisar={avisar} />
+        : aba === "contas" ? <Contas api={api} avisar={avisar} />
+        : aba === "gastos" ? <Gastos api={api} avisar={avisar} />
+        : <RegrasMetas api={api} avisar={avisar} />}
     </div>
   );
 }
@@ -86,7 +92,7 @@ function Contas({ api, avisar }) {
     } catch (e) { setPagos(antes); avisar(e.message); }
   };
 
-  const abrirForm = (c) => setForm(c ? { ...VAZIA, ...c, valor: String(c.valor).replace(".", ","), dia: String(c.dia), fim: c.fim || "", categoria: c.categoria || "" } : { ...VAZIA, inicio: mes });
+  const abrirForm = (c) => setForm(c ? { ...VAZIA, ...c, valor: mascara(Number(c.valor).toFixed(2)), dia: String(c.dia), fim: c.fim || "", categoria: c.categoria || "" } : { ...VAZIA, inicio: mes });
   const salvar = async (e) => {
     e.preventDefault();
     const valor = Number(String(form.valor).replace(/\./g, "").replace(",", "."));
@@ -143,7 +149,7 @@ function Contas({ api, avisar }) {
       {form && (
         <form className="fin-form" onSubmit={salvar}>
           <label>Conta<input required maxLength={80} {...campo("nome")} placeholder="Aluguel" /></label>
-          <label>Valor<input required inputMode="decimal" {...campo("valor")} placeholder="930,00" /></label>
+          <label>Valor<input required inputMode="numeric" value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: mascara(e.target.value) }))} placeholder="930,00" /></label>
           <label>Moeda<select {...campo("moeda")}><option value="EUR">€ euro</option><option value="BRL">R$ real</option></select></label>
           <label>Vence no dia<input required type="number" min="1" max="31" {...campo("dia")} /></label>
           <label>Repete<select {...campo("repete")}>{Object.entries(REPETE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>

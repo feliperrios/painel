@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.11.0 beta — 16/12/2026
+- Financeiro: abas Resumo | Contas a vencer | Gastos | Regras e metas (src/Resumo.jsx). Resumo = visual opção 4 bento (SaaS_Financeiro/visual/resumo/): rosca SVG das saídas em € (top 5 + Outros), Entradas, Saídas, Contas a pagar (não pagas do mês, € + R$), pockets com barra de meta. Print dos pockets: OCR (lerPockets em csv.js) → conferência editável → upsert financeiro.pockets (user_id,nome) + linha em pocket_saldos. Regras e metas: meta por pocket (PATCH no blur), apagar pocket; "Regras" é espaço reservado.
+- Contas a vencer: máscara de valor (centavos pela direita) e select com 40px de altura igual aos campos.
+- SQL `2026-12-16_v070_pockets.sql` (pockets, pocket_saldos, RLS). Rodar depois do v060.
+
 ## 0.10.2 beta — 16/12/2026
 - Conferir extrato: `.gas-topo` sticky (título, status, + CSV/+ Prints compactos, seletor). Sem botão Registrar: cada categorização grava na hora (upsert merge por user_id,chave + regra); automáticos (regra/Entrada, não-print) gravados ao ler; Ignorar apaga se já salvo; × em salvo pede confirmação e apaga. Pendentes em localStorage `orbe_fin_rascunho_<user id>` ("Continuar conferência (N)"). Mesmo remetente sem categoria acompanha. Sem SQL.
 

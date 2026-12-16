@@ -95,3 +95,21 @@ export function lerPrint(texto, hoje = new Date()) {
   }
   return itens;
 }
+
+// Print da tela de pockets do Revolut: cada nome com o saldo em € (na mesma linha ou na linha de baixo).
+export function lerPockets(texto) {
+  const res = [];
+  let anterior = "";
+  for (const bruta of texto.split(/\n/)) {
+    const l = bruta.trim();
+    if (!l) continue;
+    const v = [...l.matchAll(/([+\-−–]?)\s*€\s*(\d[\d.,\s]*\d|\d)/g)].pop();
+    if (!v) { anterior = l.replace(/[|•·>›]+/g, " ").replace(/\s+/g, " ").trim(); continue; }
+    const nome = (l.slice(0, v.index).replace(/[|•·>›]+/g, " ").replace(/\s+/g, " ").trim() || anterior).slice(0, 60);
+    const n = numeroDe(v[2]);
+    anterior = "";
+    if (!nome || !Number.isFinite(n) || /^(total|balance|saldo)/i.test(nome)) continue;
+    res.push({ nome, saldo: v[1] && v[1] !== "+" ? -n : n });
+  }
+  return res;
+}
