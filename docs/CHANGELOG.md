@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.10.0 beta — 16/12/2026
+- Financeiro: abas Contas a vencer | Gastos (src/Gastos.jsx). Importar: CSV do Revolut (src/csv.js, só COMPLETED, valor = Amount − Fee, chave de linha evita duplicar) e prints (OCR Tesseract.js no navegador, import dinâmico; baixa o motor e o idioma "eng" da CDN na 1ª vez; linhas do print são editáveis e marcadas "talvez já registrado" se já há gasto com mesma data e valor). Visual: lista estilo opção 1 + cards de categoria da opção 4 (SaaS_Financeiro/visual/importar/). Categoria "Ignorar" não registra mas guarda a regra. Regras remetente → categoria (maiúsculas, sem números) gravadas ao registrar e ao trocar a categoria de um gasto.
+- Exportar período: CSV com BOM, ";" e vírgula decimal (Excel pt-BR), sem os "Ignorar".
+- SQL `2026-12-16_v060_gastos.sql` (financeiro.gastos, financeiro.regras, RLS tem_acesso). Rodar depois do v050.
+
 ## 0.9.0 beta — 16/12/2026
 - Módulo Financeiro, 1ª parte: contas a vencer (src/Financeiro.jsx). Visual: tabela (opção 5) + cards Atrasadas/A vencer/Pagas (opção 3) que filtram (SaaS_Financeiro/visual/). Contas com repetição mensal/2/3/6 meses/anual/única, início e fim (AAAA-MM); pagamento marcado por mês. Totais separados em € e R$.
 - SQL `2026-12-16_v050_financeiro.sql` (schema `financeiro`: contas, pagamentos; RLS com painel.tem_acesso('financeiro')). Adicionar `financeiro` em Data API > Exposed schemas. `api.db` aceita `{ schema }`.

@@ -1,6 +1,15 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.10.0",
+    data: "16/12/2026",
+    itens: [
+      "Financeiro ganhou a aba Gastos: importe o CSV do extrato do Revolut ou prints da tela (lidos no próprio aparelho; confira os valores).",
+      "Marque os gastos na lista e toque no card da categoria. Na próxima importação, o mesmo remetente já vem com a categoria.",
+      "Botão \"Exportar período\" baixa todas as movimentações em CSV para abrir no Excel.",
+    ],
+  },
+  {
     versao: "0.9.0",
     data: "16/12/2026",
     itens: [

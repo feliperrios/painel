@@ -1,0 +1,292 @@
+import { useCallback, useEffect, useState } from "react";
+import { lerRevolut, lerPrint, numeroDe, remetenteDe } from "./csv.js";
+import { mesDe, somaMes, nomeMes, dinheiro } from "./Financeiro.jsx";
+
+// Gastos do extrato (CSV do Revolut). Importar: lista à esquerda (estilo opção 1) + cards de categoria à direita (opção 4).
+// Marque os gastos e toque no card da categoria. Ao registrar, cada remetente guarda a categoria (regra) para as próximas importações.
+const S = { schema: "financeiro" };
+const IGNORAR = "Ignorar"; // não registra o gasto, mas guarda a regra (ex.: transferência entre suas contas)
+const PADRAO = ["Mercado", "Lazer", "Transporte", "Assinaturas", "Casa", "Saúde", "Entrada", IGNORAR];
+const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const somaTxt = (lista) => {
+  const por = {};
+  lista.forEach((g) => { por[g.moeda] = (por[g.moeda] || 0) + Number(g.valor); });
+  return Object.entries(por).map(([m, v]) => dinheiro(v, m)).join(" + ") || "—";
+};
+
+function Cards({ categorias, lista, onCat, onNova, ativa }) {
+  return (
+    <div className="gas-cats">
+      {categorias.map((c) => {
+        const ls = lista.filter((g) => g.categoria === c);
+        return (
+          <button key={c} className={`fin-card ${ativa === c ? "on" : ""}`} style={{ "--c": "var(--li)" }} onClick={() => onCat(c)} aria-pressed={ativa === c}>
+            <b>{c}</b>
+            <span className="mu small">{ls.length ? `${ls.length} · ${somaTxt(ls)}` : "—"}</span>
+          </button>
+        );
+      })}
+      {onNova && <button className="fin-card mu" onClick={onNova}>+ Nova categoria</button>}
+    </div>
+  );
+}
+
+function Importar({ api, avisar, fechar, categoriasBase }) {
+  const [itens, setItens] = useState(null);   // linhas do CSV ainda não registradas
+  const [info, setInfo] = useState("");
+  const [sel, setSel] = useState(new Set());   // índices marcados
+  const [extras, setExtras] = useState([]);
+  const [salvando, setSalvando] = useState(false);
+  const categorias = [...new Set([...categoriasBase, ...extras, ...(itens || []).map((g) => g.categoria).filter(Boolean)])];
+
+  const [lendo, setLendo] = useState("");      // progresso da leitura dos prints
+
+  // Junta linhas lidas (CSV ou print) à lista: tira as já registradas e aplica as regras por remetente.
+  const receber = async (lidos, nota) => {
+    if (!lidos.length) throw new Error("Nenhum gasto encontrado.");
+    const datas = lidos.map((g) => g.data).sort();
+    const [ja, regras] = await Promise.all([
+      api.db(`gastos?select=chave,data,valor&data=gte.${datas[0]}&data=lte.${datas[datas.length - 1]}`, S),
+      api.db("regras?select=remetente,categoria", S),
+    ]);
+    const chaves = new Set([...ja.map((x) => x.chave), ...(itens || []).map((g) => g.chave)]);
+    const mesmoValor = new Set(ja.map((x) => `${x.data}|${Number(x.valor)}`));
+    const regra = Object.fromEntries(regras.map((r) => [r.remetente, r.categoria]));
+    const novos = lidos.filter((g) => !chaves.has(g.chave)).map((g) => {
+      const auto = regra[g.remetente] || (g.valor > 0 ? "Entrada" : "");
+      return { ...g, categoria: auto, auto: !!auto, talvez: g.print && mesmoValor.has(`${g.data}|${g.valor}`) };
+    });
+    setItens((xs) => [...(xs || []), ...novos]);
+    setInfo((t) => [t, `${nota} · ${novos.length} novos${lidos.length - novos.length ? ` · ${lidos.length - novos.length} já importados` : ""}`].filter(Boolean).join(" | "));
+  };
+  const abrirCsv = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const { itens: lidos, ignorados } = lerRevolut(await f.text());
+      await receber(lidos, `${f.name}${ignorados ? ` (${ignorados} pendentes/recusados fora)` : ""}`);
+    } catch (err) { avisar(err.message); }
+  };
+  // Prints: leitura (OCR) no próprio aparelho com Tesseract.js, sem serviço pago. Confira sempre os valores.
+  const abrirPrints = async (e) => {
+    const fs = [...(e.target.files || [])];
+    e.target.value = "";
+    if (!fs.length) return;
+    let worker;
+    try {
+      setLendo("Preparando a leitura…");
+      const { createWorker } = await import("tesseract.js");
+      worker = await createWorker("eng");
+      const lidos = [];
+      for (let i = 0; i < fs.length; i++) {
+        setLendo(`Lendo print ${i + 1} de ${fs.length}…`);
+        const { data } = await worker.recognize(fs[i]);
+        lidos.push(...lerPrint(data.text));
+      }
+      await receber(lidos, `${fs.length} print${fs.length === 1 ? "" : "s"}`);
+    } catch (err) { avisar(err.message || "Não foi possível ler os prints."); }
+    finally { setLendo(""); worker?.terminate(); }
+  };
+  const editar = (i, campo, v) => setItens((xs) => xs.map((g, j) => {
+    if (j !== i) return g;
+    const n = { ...g, [campo]: v };
+    if (campo === "descricao") n.remetente = remetenteDe(v || " ");
+    return n;
+  }));
+  const tirar = (i) => { setItens((xs) => xs.filter((_, j) => j !== i)); setSel(new Set()); };
+
+  const marcar = (i) => setSel((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
+  const aplicar = (c) => {
+    if (!sel.size) return avisar("Marque um ou mais gastos na lista primeiro.");
+    setItens((xs) => xs.map((g, i) => (sel.has(i) ? { ...g, categoria: c, auto: false } : g)));
+    setSel(new Set());
+  };
+  const nova = () => {
+    const n = (prompt("Nome da nova categoria") || "").trim().slice(0, 40);
+    if (n && !categorias.includes(n)) setExtras((x) => [...x, n]);
+  };
+  const falta = (itens || []).filter((g) => !g.categoria).length;
+  const invalido = (g) => !/^\d{4}-\d{2}-\d{2}$/.test(g.data) || !String(g.descricao).trim() || !Number.isFinite(Number(g.valor));
+
+  const registrar = async () => {
+    if (itens.some(invalido)) return avisar("Confira data, descrição e valor dos gastos marcados em vermelho.");
+    const entram = itens.filter((g) => g.categoria !== IGNORAR);
+    setSalvando(true);
+    try {
+      if (entram.length) await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=ignore-duplicates",
+        body: entram.map(({ data, descricao, valor, moeda, categoria, chave, print }) => ({ data, descricao: descricao.trim(), valor: Number(valor), moeda, categoria, chave: print ? `print|${data}|${Number(valor)}|${descricao.trim()}`.slice(0, 300) : chave })) });
+      const regras = Object.values(Object.fromEntries(itens.map((g) => [g.remetente, { remetente: g.remetente, categoria: g.categoria }])));
+      await api.db("regras?on_conflict=user_id,remetente", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: regras });
+      avisar(`${entram.length} gasto${entram.length === 1 ? "" : "s"} registrado${entram.length === 1 ? "" : "s"}.`, true);
+      fechar(true);
+    } catch (err) { avisar(err.message); }
+    finally { setSalvando(false); }
+  };
+
+  return (
+    <div className="fin">
+      <div className="fin-h">
+        <h2>Conferir extrato</h2>
+        {info && <span className="tag small">{info}</span>}
+        <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
+          <button className="ghost" onClick={() => fechar(false)}>Cancelar</button>
+          {itens?.length > 0 && <button className="btn sm" disabled={salvando || falta > 0} onClick={registrar}
+            title={falta ? "Escolha a categoria de todos os gastos" : ""}>{salvando ? "Registrando…" : falta ? `Faltam ${falta}` : `Registrar ${itens.length}`}</button>}
+        </div>
+      </div>
+      <div className="gas-ups">
+        <label className="gas-up">
+          <b>CSV do extrato (Revolut)</b>
+          <span className="mu small">No app: conta › Extrato › Excel/CSV, escolha o período. Mais confiável.</span>
+          <input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} />
+        </label>
+        <label className="gas-up">
+          <b>Prints da tela</b>
+          <span className="mu small">{lendo || "Escolha um ou mais prints da lista de gastos. A leitura é feita aqui no aparelho e pode errar: confira os valores."}</span>
+          <input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} />
+        </label>
+      </div>
+      {itens === null ? null : !itens.length ? <p className="mu">Tudo isso já estava registrado.</p> : (
+        <div className="gas-imp">
+          <div className="fin-tab gas-lista">
+            <div className="gas-sel small mu">
+              {sel.size ? `${sel.size} marcado${sel.size === 1 ? "" : "s"}: toque numa categoria →` : "Marque os gastos e toque numa categoria."}
+              <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (!g.categoria ? i : -1)).filter((i) => i >= 0)))}>Marcar sem categoria</button>
+              {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>Limpar</button>}
+            </div>
+            <table><tbody>
+              {itens.map((g, i) => (
+                <tr key={g.chave} className={sel.has(i) ? "sel" : ""} onClick={() => marcar(i)}>
+                  <td><input type="checkbox" checked={sel.has(i)} onChange={() => marcar(i)} onClick={(e) => e.stopPropagation()} aria-label={`Marcar ${g.descricao}`} /></td>
+                  {g.print ? (
+                    <>
+                      <td onClick={(e) => e.stopPropagation()}><input className={`gas-in ${invalido(g) ? "ruim" : ""}`} type="date" value={g.data} onChange={(e) => editar(i, "data", e.target.value)} aria-label="Data" /></td>
+                      <td onClick={(e) => e.stopPropagation()}><input className="gas-in" value={g.descricao} maxLength={200} onChange={(e) => editar(i, "descricao", e.target.value)} aria-label="Descrição" />{g.talvez && <span className="tag small" style={{ color: "#fde047" }}> talvez já registrado</span>}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="mu">{ddmm(g.data)}</td>
+                      <td><b>{g.descricao}</b></td>
+                    </>
+                  )}
+                  <td>{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? "Pela regra do remetente" : ""}>{g.categoria}{g.auto ? " · regra" : ""}</span> : <span className="mu small">sem categoria</span>}</td>
+                  {g.print ? (
+                    <td className="num-c" onClick={(e) => e.stopPropagation()}><input className="gas-in num" inputMode="decimal" defaultValue={String(g.valor).replace(".", ",")}
+                      onBlur={(e) => editar(i, "valor", numeroDe(e.target.value.trim().replace(/^[+\-−–]\s*/, "")) * (e.target.value.trim().startsWith("-") ? -1 : 1))} aria-label="Valor (negativo = gasto)" /></td>
+                  ) : <td className="num-c" style={g.valor > 0 ? { color: "#6ee7b7" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>}
+                  <td><button className="ghost" onClick={(e) => { e.stopPropagation(); tirar(i); }} aria-label={`Tirar ${g.descricao} da lista`} title="Tirar da lista">×</button></td>
+                </tr>
+              ))}
+            </tbody></table>
+          </div>
+          <Cards categorias={categorias} lista={itens} onCat={aplicar} onNova={nova} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Gastos({ api, avisar }) {
+  const [mes, setMes] = useState(mesDe(new Date()));
+  const [gastos, setGastos] = useState(null);
+  const [cats, setCats] = useState(PADRAO);
+  const [filtro, setFiltro] = useState(null);
+  const [importando, setImportando] = useState(false);
+  const [exp, setExp] = useState(null); // null | { de, ate } (exportar período)
+
+  const ler = useCallback(async () => {
+    const fim = somaMes(mes, 1);
+    const [gs, rs] = await Promise.all([
+      api.db(`gastos?select=*&data=gte.${mes}-01&data=lt.${fim}-01&order=data.desc,descricao`, S),
+      api.db("regras?select=categoria", S),
+    ]);
+    setGastos(gs);
+    setCats([...new Set([...PADRAO, ...rs.map((r) => r.categoria), ...gs.map((g) => g.categoria)])]);
+  }, [api, mes]);
+  useEffect(() => { ler().catch((e) => { avisar(e.message); setGastos([]); }); }, [ler, avisar]);
+
+  const mudar = async (g, categoria) => {
+    try {
+      await api.db(`gastos?id=eq.${g.id}`, { ...S, method: "PATCH", body: { categoria } });
+      // A regra do remetente acompanha a troca (próximas importações).
+      await api.db("regras?on_conflict=user_id,remetente", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: [{ remetente: remetenteDe(g.descricao), categoria }] });
+      setGastos((xs) => xs.map((x) => (x.id === g.id ? { ...x, categoria } : x))); }
+    catch (e) { avisar(e.message); }
+  };
+  const apagar = async (g) => {
+    if (!confirm(`Apagar o gasto "${g.descricao}"?`)) return;
+    try { await api.db(`gastos?id=eq.${g.id}`, { ...S, method: "DELETE" }); setGastos((xs) => xs.filter((x) => x.id !== g.id)); }
+    catch (e) { avisar(e.message); }
+  };
+
+  // Exporta todas as movimentações do período em CSV (abre no Excel/Numbers; separador ";" e vírgula decimal).
+  const exportar = async (e) => {
+    e.preventDefault();
+    if (!exp.de || !exp.ate || exp.ate < exp.de) return avisar("Escolha um período válido.");
+    try {
+      const gs = await api.db(`gastos?select=data,descricao,categoria,valor,moeda&data=gte.${exp.de}&data=lte.${exp.ate}&categoria=neq.${IGNORAR}&order=data,descricao`, S);
+      if (!gs.length) return avisar("Nenhuma movimentação nesse período.");
+      const cel = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const linhas = [["Data", "Descrição", "Categoria", "Valor", "Moeda"], ...gs.map((g) => [g.data.split("-").reverse().join("/"), g.descricao, g.categoria, Number(g.valor).toFixed(2).replace(".", ","), g.moeda])];
+      const blob = new Blob(["\uFEFF" + linhas.map((l) => l.map(cel).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `movimentacoes_${exp.de}_a_${exp.ate}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setExp(null);
+    } catch (err) { avisar(err.message); }
+  };
+
+  if (importando) return <Importar api={api} avisar={avisar} categoriasBase={cats} fechar={(ok) => { setImportando(false); if (ok) ler().catch((e) => avisar(e.message)); }} />;
+  const vis = filtro ? (gastos || []).filter((g) => g.categoria === filtro) : gastos || [];
+
+  return (
+    <>
+      <div className="fin-h">
+        <h2>Gastos</h2>
+        <div className="fin-mes">
+          <button className="ghost" onClick={() => setMes(somaMes(mes, -1))} aria-label="Mês anterior">‹</button>
+          <span>{nomeMes(mes)}</span>
+          <button className="ghost" onClick={() => setMes(somaMes(mes, 1))} aria-label="Próximo mês">›</button>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
+          <button className="btn sm" style={{ background: "var(--s2)", color: "var(--tx)" }} onClick={() => setExp(exp ? null : { de: `${mes}-01`, ate: new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).toLocaleDateString("sv-SE") })}>Exportar período</button>
+          <button className="btn sm" onClick={() => setImportando(true)}>Importar</button>
+        </div>
+      </div>
+      {exp && (
+        <form className="fin-form" onSubmit={exportar}>
+          <label>De<input type="date" required value={exp.de} onChange={(e) => setExp({ ...exp, de: e.target.value })} /></label>
+          <label>Até<input type="date" required value={exp.ate} onChange={(e) => setExp({ ...exp, ate: e.target.value })} /></label>
+          <div className="fin-acoes"><button className="btn sm">Baixar CSV</button><button type="button" className="ghost" onClick={() => setExp(null)}>Cancelar</button></div>
+        </form>
+      )}
+      {gastos === null ? <p className="mu small">Carregando…</p> : !gastos.length ? <p className="mu small">Nenhum gasto neste mês. Toque em "Importar".</p> : (
+        <>
+          <Cards categorias={cats.filter((c) => c !== IGNORAR && gastos.some((g) => g.categoria === c))} lista={gastos} ativa={filtro} onCat={(c) => setFiltro(filtro === c ? null : c)} />
+          <div className="fin-tab">
+            <table>
+              <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th className="num-c">Valor</th><th></th></tr></thead>
+              <tbody>
+                {vis.map((g) => (
+                  <tr key={g.id}>
+                    <td className="mu">{ddmm(g.data)}</td>
+                    <td><b>{g.descricao}</b></td>
+                    <td><select className="gas-cat" value={g.categoria} onChange={(e) => mudar(g, e.target.value)} aria-label={`Categoria de ${g.descricao}`}>
+                      {[...new Set([...cats.filter((c) => c !== IGNORAR), g.categoria])].map((c) => <option key={c}>{c}</option>)}
+                    </select></td>
+                    <td className="num-c" style={g.valor > 0 ? { color: "#6ee7b7" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>
+                    <td><button className="ghost" onClick={() => apagar(g)} aria-label={`Apagar ${g.descricao}`}>×</button></td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><td colSpan={3} className="mu">Total {filtro ? `de ${filtro}` : "do mês"}</td><td className="num-c">{somaTxt(vis)}</td><td /></tr></tfoot>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
