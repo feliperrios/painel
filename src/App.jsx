@@ -71,9 +71,10 @@ function AgendaLista({ itens, onDel, vazio = "Nada marcado hoje." }) {
   ));
 }
 
-function NovoCompromisso({ onAdd, comData }) {
+function NovoCompromisso({ onAdd, comData, dia }) {
   const [titulo, setTitulo] = useState("");
   const [data, setData] = useState(ymd(new Date()));
+  useEffect(() => { if (dia) setData(dia); }, [dia]);
   const [hora, setHora] = useState("09:00");
   const [busy, setBusy] = useState(false);
   const enviar = async (e) => {
@@ -95,13 +96,42 @@ function NovoCompromisso({ onAdd, comData }) {
   );
 }
 
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const SEM = ["D", "S", "T", "Q", "Q", "S", "S"];
 function AgendaLado({ comp, acoes }) {
-  const hoje = comp.filter((c) => mesmoDia(c.quando));
+  const hojeK = ymd(new Date());
+  const [mes, setMes] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [sel, setSel] = useState(hojeK);
+  const comEvento = useMemo(() => new Set(comp.map((c) => ymd(new Date(c.quando)))), [comp]);
+  const primeiro = mes.getDay();
+  const nDias = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  const cels = [...Array(primeiro).fill(null), ...Array.from({ length: nDias }, (_, i) => new Date(mes.getFullYear(), mes.getMonth(), i + 1))];
+  const mudar = (n) => setMes(new Date(mes.getFullYear(), mes.getMonth() + n, 1));
+  const doDia = comp.filter((c) => ymd(new Date(c.quando)) === sel);
+  const selTxt = new Date(sel + "T12:00").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
   return (
     <section className="bn side">
-      <h3>Agenda <small>{new Date().toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" })}</small></h3>
-      <AgendaLista itens={hoje} onDel={acoes.delComp} />
-      <NovoCompromisso onAdd={acoes.addComp} />
+      <div className="cal-top">
+        <button className="ghost" aria-label="Mês anterior" onClick={() => mudar(-1)}>‹</button>
+        <h3>{cap(mes.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</h3>
+        <button className="ghost" aria-label="Próximo mês" onClick={() => mudar(1)}>›</button>
+      </div>
+      <div className="cal" role="grid">
+        {SEM.map((d, i) => <span key={"s" + i} className="cal-s">{d}</span>)}
+        {cels.map((d, i) => {
+          if (!d) return <span key={"v" + i} />;
+          const k = ymd(d);
+          return (
+            <button key={k} className={`cal-d${k === hojeK ? " hoje" : ""}${k === sel ? " sel" : ""}`} aria-pressed={k === sel}
+              aria-label={d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" }) + (comEvento.has(k) ? ", com compromisso" : "")} onClick={() => setSel(k)}>
+              {d.getDate()}{comEvento.has(k) && <i />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mu small cal-dia">{sel === hojeK ? "Hoje, " + selTxt : cap(selTxt)}</p>
+      <AgendaLista itens={doDia} onDel={acoes.delComp} vazio="Nada marcado neste dia." />
+      <NovoCompromisso onAdd={acoes.addComp} dia={sel} />
     </section>
   );
 }

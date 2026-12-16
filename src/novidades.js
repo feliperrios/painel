@@ -1,6 +1,14 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.1.2",
+    data: "16/12/2026",
+    itens: [
+      "Agenda virou calendário do mês: dias em bolinhas, hoje em destaque e um ponto nos dias com compromisso.",
+      "Toque num dia para ver e marcar compromissos nele.",
+    ],
+  },
+  {
     versao: "0.1.1",
     data: "16/12/2026",
     itens: [
