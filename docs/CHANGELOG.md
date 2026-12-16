@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.2.1 beta — 16/12/2026
+- Quadro do app preso no 403 do Google: botão "Recarregar"; e se o quadro saiu da página inicial (onLoad > 1), recarrega sozinho ao voltar para a aba do painel.
+
 ## 0.2.0 beta — 16/12/2026
 - Google Agenda nos dois sentidos (agenda principal, de ontem até 1 ano): função `agenda` (Supabase Edge Function, OAuth próprio com refresh token guardado só no servidor em `painel.agenda_contas`), SQL `2026-12-16_v020_agenda_google.sql`.
 - Sincroniza ao abrir o painel, ao marcar compromisso e pelo botão "Sincronizar". Apagar um compromisso do Google apaga nos dois lados. Eventos de dia inteiro aparecem como "dia".
