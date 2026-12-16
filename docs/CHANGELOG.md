@@ -1,0 +1,10 @@
+# Painel Orbe Hub — notas de versão
+
+## 0.1.0 beta — 16/12/2026
+- Primeira versão: login Google, cards Bento dos módulos liberados (tabela `painel.acessos`).
+- Card aberto: painel do módulo + coluna Agenda (em cima) e To-do (embaixo); no celular, abas Módulo/Agenda/To-do.
+- Agenda e To-do na conta (`painel.compromissos`, `painel.tarefas`, RLS por usuário).
+- Gerência (só `painel.masters`), visual "ficha por usuário": lista de pessoas com alerta de vencimento, ficha com liga/desliga, validade, remover, bloquear tudo, histórico (`painel.acessos_log`, por trigger) e catálogo de módulos (criar/editar nome, descrição, endereço).
+- IAs (só master): lê `painel.ia_registros`, gravada pelas IAs via SQL/serviço.
+- Função única `painel.tem_acesso(modulo)` para os módulos usarem nas regras.
+- SQL: `supabase/2026-12-16_v010_painel.sql`.

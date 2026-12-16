@@ -1,0 +1,15 @@
+// Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
+export const NOVIDADES = [
+  {
+    versao: "0.1.0",
+    data: "16/12/2026",
+    itens: [
+      "Primeira versão do Painel Orbe Hub.",
+      "Entrar com Google e ver os cards dos módulos liberados para você.",
+      "Abrir um módulo mostra Agenda e To-do ao lado (no celular, em abas).",
+      "Agenda e To-do salvos na sua conta.",
+      "Gerência (só administrador): ficha de cada pessoa com módulos, validade, bloquear tudo e histórico; cadastro de módulos.",
+      "IAs (só administrador): registro de tudo o que as IAs fizeram nos seus projetos.",
+    ],
+  },
+];

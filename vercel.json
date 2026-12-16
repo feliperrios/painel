@@ -1,0 +1,1 @@
+{ "rewrites": [{ "source": "/((?!assets/|config.js|sora.woff2|favicon.svg).*)", "destination": "/index.html" }] }
