@@ -1,6 +1,15 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.2.0",
+    data: "16/12/2026",
+    itens: [
+      "Agenda ligada ao Google Agenda: toque em \"Ligar\" embaixo do calendário.",
+      "O que você marca aqui vai para o Google, e o que está no Google aparece aqui (linha azul).",
+      "Apagar aqui apaga lá também.",
+    ],
+  },
+  {
     versao: "0.1.4",
     data: "16/12/2026",
     itens: ["Login dos apps: use \"Entrar pela aba nova\" (o Google não deixa entrar dentro do painel). Ao voltar, o app recarrega já logado."],

@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.2.0 beta — 16/12/2026
+- Google Agenda nos dois sentidos (agenda principal, de ontem até 1 ano): função `agenda` (Supabase Edge Function, OAuth próprio com refresh token guardado só no servidor em `painel.agenda_contas`), SQL `2026-12-16_v020_agenda_google.sql`.
+- Sincroniza ao abrir o painel, ao marcar compromisso e pelo botão "Sincronizar". Apagar um compromisso do Google apaga nos dois lados. Eventos de dia inteiro aparecem como "dia".
+- Apple (iCloud) fica para a próxima versão.
+
 ## 0.1.4 beta — 16/12/2026
 - Barra do app embutido: aviso visível também no celular para não usar o botão do Google dentro do quadro (Google dá 403 em iframe); botão principal "Entrar pela aba nova"; ao voltar para o painel o quadro recarrega uma vez.
 

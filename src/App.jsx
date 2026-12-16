@@ -65,7 +65,7 @@ function AgendaLista({ itens, onDel, vazio = "Nada marcado hoje." }) {
   if (!itens.length) return <p className="mu small">{vazio}</p>;
   return itens.map((c) => (
     <div className="ag" key={c.id}>
-      <i className="bar" /><time>{hhmm(c.quando)}</time><div className="grow">{c.titulo}</div>
+      <i className={`bar${c.google_id ? " g" : ""}`} /><time>{c.dia_todo ? "dia" : hhmm(c.quando)}</time><div className="grow">{c.titulo}</div>
       {onDel && <button className="ghost" aria-label={`Apagar ${c.titulo}`} onClick={() => onDel(c)}><Ic k="trash" size={16} /></button>}
     </div>
   ));
@@ -93,6 +93,27 @@ function NovoCompromisso({ onAdd, comData, dia }) {
       <input aria-label="Hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} />
       <button className="btn sm" disabled={busy || !titulo.trim()}>+</button>
     </form>
+  );
+}
+
+function SyncGoogle({ acoes }) {
+  if (acoes.google === null) return null;
+  return (
+    <div className="gsync small">
+      <span className="gpt" aria-hidden="true" />
+      {acoes.google ? (
+        <>
+          <span className="grow">Google ligado</span>
+          <button className="ghost" onClick={acoes.sincronizar} disabled={acoes.sincronizando}>{acoes.sincronizando ? "Sincronizando…" : "Sincronizar"}</button>
+          <button className="ghost" onClick={acoes.desligarGoogle}>Desligar</button>
+        </>
+      ) : (
+        <>
+          <span className="grow mu">Google Agenda</span>
+          <button className="btn sm sec" onClick={acoes.ligarGoogle}>Ligar</button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -132,6 +153,7 @@ function AgendaLado({ comp, acoes }) {
       <p className="mu small cal-dia">{sel === hojeK ? "Hoje, " + selTxt : cap(selTxt)}</p>
       <AgendaLista itens={doDia} onDel={acoes.delComp} vazio="Nada marcado neste dia." />
       <NovoCompromisso onAdd={acoes.addComp} dia={sel} />
+      <SyncGoogle acoes={acoes} />
     </section>
   );
 }
@@ -478,6 +500,8 @@ export default function App() {
   const [menu, setMenu] = useState(false);
   const [novidade, setNovidade] = useState(null);
   const [erroCarga, setErroCarga] = useState("");
+  const [google, setGoogle] = useState(null); // null = verificando | false | true
+  const [sincronizando, setSincronizando] = useState(false);
 
   const avisar = useCallback((msg, ok = false) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 4500); }, []);
 
@@ -508,24 +532,58 @@ export default function App() {
     }
   }, [avisar]);
 
+  const lerComp = useCallback(async () => {
+    const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
+    setComp(await api.db(`compromissos?select=*&quando=gte.${encodeURIComponent(inicio.toISOString())}&order=quando&limit=300`));
+  }, []);
+  // Google Agenda: envia o que foi criado aqui e traz o que está lá
+  const sincronizar = useCallback(async (silencioso = true) => {
+    setSincronizando(true);
+    try { const r = await api.agenda("sync"); setGoogle(!!r.google); if (r.google) await lerComp(); if (!silencioso) avisar(r.google ? "Agenda sincronizada com o Google." : "Google Agenda não está ligado.", r.google); }
+    catch (e) { setGoogle((g) => g ?? false); if (!silencioso || e.message.startsWith("O Google")) avisar(e.message); }
+    finally { setSincronizando(false); }
+  }, [avisar, lerComp]);
+
   useEffect(() => {
     if (!user) return;
     carregar(user);
+    sincronizar();
+    const r = new URLSearchParams(location.search).get("agenda");
+    if (r) {
+      try { history.replaceState(null, "", location.pathname); } catch { /* ignora */ }
+      avisar({ google_ok: "Google Agenda ligado!", google_cancelado: "Ligação com o Google cancelada.", google_expirou: "Demorou demais. Tente ligar de novo.", google_erro: "O Google não liberou o acesso. Tente de novo." }[r] || "Não foi possível ligar a agenda.", r === "google_ok");
+    }
     try {
       const visto = localStorage.getItem("orbe_painel_novidades");
       if (visto !== APP_VERSION) setNovidade(NOVIDADES.find((n) => n.versao === APP_VERSION) || null);
     } catch { /* ignora */ }
-  }, [user, carregar]);
+  }, [user, carregar, sincronizar, avisar]);
 
   // ações agenda / to-do: só atualiza a tela depois que o banco confirmou
   const acoes = useMemo(() => ({
     addComp: async (c) => {
-      try { const [r] = await api.db("compromissos", { method: "POST", body: c, prefer: "return=representation" }); setComp((xs) => [...xs, r].sort((a, b) => a.quando.localeCompare(b.quando))); return true; }
+      try { const [r] = await api.db("compromissos", { method: "POST", body: c, prefer: "return=representation" }); setComp((xs) => [...xs, r].sort((a, b) => a.quando.localeCompare(b.quando))); }
       catch (e) { avisar(e.message); return false; }
+      if (google) sincronizar(); // envia para o Google
+      return true;
     },
     delComp: async (c) => {
-      if (!confirm(`Apagar "${c.titulo}"?`)) return;
-      try { await api.db(`compromissos?id=eq.${c.id}`, { method: "DELETE" }); setComp((xs) => xs.filter((x) => x.id !== c.id)); }
+      if (!confirm(`Apagar "${c.titulo}"?${c.google_id ? " Ele sai também do Google Agenda." : ""}`)) return;
+      try {
+        if (c.google_id) await api.agenda("apagar", { id: c.id });
+        else await api.db(`compromissos?id=eq.${c.id}`, { method: "DELETE" });
+        setComp((xs) => xs.filter((x) => x.id !== c.id));
+      } catch (e) { avisar(e.message); }
+    },
+    google, sincronizando,
+    sincronizar: () => sincronizar(false),
+    ligarGoogle: async () => {
+      try { const { url } = await api.agenda("conectar"); location.href = url; }
+      catch (e) { avisar(e.message); }
+    },
+    desligarGoogle: async () => {
+      if (!confirm("Desligar o Google Agenda? Os compromissos continuam no Google; aqui no painel saem os que estão ligados a ele.")) return;
+      try { await api.agenda("desconectar"); setGoogle(false); await lerComp(); avisar("Google Agenda desligado.", true); }
       catch (e) { avisar(e.message); }
     },
     addTarefa: async (texto) => {
@@ -541,7 +599,7 @@ export default function App() {
       try { await api.db(`tarefas?id=eq.${t.id}`, { method: "DELETE" }); setTarefas((xs) => xs.filter((x) => x.id !== t.id)); }
       catch (e) { avisar(e.message); }
     },
-  }), [avisar]);
+  }), [avisar, google, sincronizando, sincronizar, lerComp]);
 
   const sair = async () => { await api.signOut(); setUser(null); setAberto(null); setMenu(false); };
   const fecharNovidade = () => { try { localStorage.setItem("orbe_painel_novidades", APP_VERSION); } catch { /* ignora */ } setNovidade(null); };

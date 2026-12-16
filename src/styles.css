@@ -230,3 +230,10 @@ button { cursor: pointer; background: none; border: 0; }
 .cal-dia { margin: 10px 0 2px; }
 .open .col { overflow-y: auto; }
 .open .col .side.grow { min-height: 240px; }
+
+/* Google Agenda (0.2.0) */
+.gsync { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--bd); }
+.gsync .grow { flex: 1; }
+.gsync .ghost { font-size: 12px; padding: 4px 6px; }
+.gpt { width: 8px; height: 8px; border-radius: 50%; background: #4285f4; flex: none; }
+.ag .bar.g { background: #4285f4; }

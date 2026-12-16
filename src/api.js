@@ -34,7 +34,7 @@ export function createApi(cfg) {
     } finally { clearTimeout(timer); }
     let json = null;
     try { json = await res.json(); } catch { /* vazio */ }
-    if (!res.ok) { const err = new Error(friendly(res.status, json)); err.status = res.status; err.raw = json; throw err; }
+    if (!res.ok) { const err = new Error(json?.erro || friendly(res.status, json)); err.status = res.status; err.raw = json; throw err; }
     return json;
   };
 
@@ -95,6 +95,8 @@ export function createApi(cfg) {
     // Tabelas do schema "painel"
     db: async (path, { method = "GET", body, prefer } = {}) =>
       call(`/rest/v1/${path}`, { method, body, token: await token(), headers: { ...PROFILE, ...(prefer ? { Prefer: prefer } : {}) } }),
+    // Função "agenda" no servidor (Google Agenda)
+    agenda: async (acao, extra = {}) => call("/functions/v1/agenda", { method: "POST", body: { acao, ...extra }, token: await token() }),
     rpc: async (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: args, token: await token(), headers: PROFILE }),
   };
 }
