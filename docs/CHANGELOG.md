@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.1.4 beta — 16/12/2026
+- Barra do app embutido: aviso visível também no celular para não usar o botão do Google dentro do quadro (Google dá 403 em iframe); botão principal "Entrar pela aba nova"; ao voltar para o painel o quadro recarrega uma vez.
+
 ## 0.1.3 beta — 16/12/2026
 - iPhone: iframe do módulo ficava baixo (Safari ignora flex:1 em iframe); agora fica em posição absoluta ocupando o quadro inteiro; altura usa 100dvh.
 

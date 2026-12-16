@@ -197,8 +197,8 @@ button { cursor: pointer; background: none; border: 0; }
   .seg .on { background: #243040; color: var(--tx); }
   .hide-m { display: none !important; }
   .bn.main.app { height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 480px; }
-  .fbar span { display: none; }
-  .fbar { justify-content: flex-end; }
+  .fbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .fbar .btn { justify-content: center; }
   .side.grow { height: auto; }
   .tr { grid-template-columns: 1fr auto; }
   .tr.th { display: none; }
