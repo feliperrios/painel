@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { lerRevolut, lerPrint, numeroDe, remetenteDe } from "./csv.js";
 import { mesDe, somaMes, nomeMes, dinheiro } from "./Financeiro.jsx";
 
@@ -14,30 +14,52 @@ const somaTxt = (lista) => {
   return Object.entries(por).map(([m, v]) => dinheiro(v, m)).join(" + ") || "—";
 };
 
-function Cards({ categorias, lista, onCat, onNova, ativa }) {
+const ordem = (xs) => [...xs].sort((x, y) => x.localeCompare(y, "pt-BR"));
+
+// Caixa de categorias: abre a lista (ordem alfabética, 10 por vez com rolagem) e "+ Nova categoria" fixa no fim.
+// × apaga a categoria da sua lista (os gastos que já têm essa categoria continuam com ela).
+function Seletor({ rotulo, categorias, lista, onEscolher, onNova, onApagar, todas }) {
+  const [aberto, setAberto] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e) => { if (!ref.current?.contains(e.target)) setAberto(false); };
+    const esc = (e) => { if (e.key === "Escape") setAberto(false); };
+    document.addEventListener("pointerdown", fora);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", fora); document.removeEventListener("keydown", esc); };
+  }, [aberto]);
+  const escolher = (c) => { setAberto(false); onEscolher(c); };
   return (
-    <div className="gas-cats">
-      {categorias.map((c) => {
-        const ls = lista.filter((g) => g.categoria === c);
-        return (
-          <button key={c} className={`fin-card ${ativa === c ? "on" : ""}`} style={{ "--c": "var(--li)" }} onClick={() => onCat(c)} aria-pressed={ativa === c}>
-            <b>{c}</b>
-            <span className="mu small">{ls.length ? `${ls.length} · ${somaTxt(ls)}` : "—"}</span>
-          </button>
-        );
-      })}
-      {onNova && <button className="fin-card mu" onClick={onNova}>+ Nova categoria</button>}
+    <div className="sel-cat" ref={ref}>
+      <button className="sel-bt" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} aria-haspopup="listbox">{rotulo} <span aria-hidden="true">▾</span></button>
+      {aberto && (
+        <div className="sel-pop">
+          <div className="sel-lista" role="listbox">
+            {todas && <button className="sel-op" role="option" aria-selected={false} onClick={() => escolher(null)}><span className="grow">{todas}</span></button>}
+            {ordem(categorias).map((c) => {
+              const ls = lista ? lista.filter((g) => g.categoria === c) : [];
+              return (
+                <div key={c} className="sel-op" role="option" aria-selected={false}>
+                  <button className="grow" onClick={() => escolher(c)}>{c}{ls.length > 0 && <span className="mu small"> · {ls.length} · {somaTxt(ls)}</span>}</button>
+                  {onApagar && c !== IGNORAR && <button className="ghost small" onClick={() => onApagar(c)} aria-label={`Excluir a categoria ${c}`} title="Excluir categoria">×</button>}
+                </div>
+              );
+            })}
+          </div>
+          {onNova && <button className="sel-nova" onClick={() => { setAberto(false); onNova(); }}>+ Nova categoria</button>}
+        </div>
+      )}
     </div>
   );
 }
 
-function Importar({ api, avisar, fechar, categoriasBase }) {
+function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
   const [itens, setItens] = useState(null);   // linhas do CSV ainda não registradas
   const [info, setInfo] = useState("");
   const [sel, setSel] = useState(new Set());   // índices marcados
-  const [extras, setExtras] = useState([]);
   const [salvando, setSalvando] = useState(false);
-  const categorias = [...new Set([...categoriasBase, ...extras, ...(itens || []).map((g) => g.categoria).filter(Boolean)])];
+  const categorias = [...new Set([...cats, IGNORAR])];
 
   const [lendo, setLendo] = useState("");      // progresso da leitura dos prints
 
@@ -102,10 +124,7 @@ function Importar({ api, avisar, fechar, categoriasBase }) {
     setItens((xs) => xs.map((g, i) => (sel.has(i) ? { ...g, categoria: c, auto: false } : g)));
     setSel(new Set());
   };
-  const nova = () => {
-    const n = (prompt("Nome da nova categoria") || "").trim().slice(0, 40);
-    if (n && !categorias.includes(n)) setExtras((x) => [...x, n]);
-  };
+
   const falta = (itens || []).filter((g) => !g.categoria).length;
   const invalido = (g) => !/^\d{4}-\d{2}-\d{2}$/.test(g.data) || !String(g.descricao).trim() || !Number.isFinite(Number(g.valor));
 
@@ -151,7 +170,8 @@ function Importar({ api, avisar, fechar, categoriasBase }) {
         <div className="gas-imp">
           <div className="fin-tab gas-lista">
             <div className="gas-sel small mu">
-              {sel.size ? `${sel.size} marcado${sel.size === 1 ? "" : "s"}: toque numa categoria →` : "Marque os gastos e toque numa categoria."}
+              <Seletor rotulo={sel.size ? `Categoria para ${sel.size} marcado${sel.size === 1 ? "" : "s"}` : "Escolher categoria"} categorias={categorias} lista={itens}
+                onEscolher={aplicar} onNova={async () => { const n = await nova(); if (n) aplicar(n); }} onApagar={apagarCat} />
               <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (!g.categoria ? i : -1)).filter((i) => i >= 0)))}>Marcar sem categoria</button>
               {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>Limpar</button>}
             </div>
@@ -180,7 +200,6 @@ function Importar({ api, avisar, fechar, categoriasBase }) {
               ))}
             </tbody></table>
           </div>
-          <Cards categorias={categorias} lista={itens} onCat={aplicar} onNova={nova} />
         </div>
       )}
     </div>
@@ -202,7 +221,8 @@ export default function Gastos({ api, avisar }) {
       api.db("regras?select=categoria", S),
     ]);
     setGastos(gs);
-    setCats([...new Set([...PADRAO, ...rs.map((r) => r.categoria), ...gs.map((g) => g.categoria)])]);
+    const salvas = api.usuario()?.finCats;
+    setCats(salvas || [...new Set([...PADRAO, ...rs.map((r) => r.categoria), ...gs.map((g) => g.categoria)])].filter((c) => c !== IGNORAR));
   }, [api, mes]);
   useEffect(() => { ler().catch((e) => { avisar(e.message); setGastos([]); }); }, [ler, avisar]);
 
@@ -239,7 +259,28 @@ export default function Gastos({ api, avisar }) {
     } catch (err) { avisar(err.message); }
   };
 
-  if (importando) return <Importar api={api} avisar={avisar} categoriasBase={cats} fechar={(ok) => { setImportando(false); if (ok) ler().catch((e) => avisar(e.message)); }} />;
+  // Lista de categorias da pessoa (fica na conta, vale em qualquer aparelho).
+  const salvarCats = async (lista) => {
+    setCats(lista);
+    try { await api.salvarPref({ financeiro_categorias: lista }); } catch (e) { avisar(e.message); }
+  };
+  const nova = async () => {
+    const n = (prompt("Nome da nova categoria") || "").trim().slice(0, 40);
+    if (!n || n.toLowerCase() === IGNORAR.toLowerCase()) return null;
+    const ja = cats.find((c) => c.toLowerCase() === n.toLowerCase());
+    if (!ja) await salvarCats([...cats, n]);
+    return ja || n;
+  };
+  const apagarCat = async (c) => {
+    if (!confirm(`Excluir a categoria "${c}"? Os gastos que já têm essa categoria continuam com ela, e o preenchimento automático dela deixa de valer.`)) return;
+    try {
+      await api.db(`regras?categoria=eq.${encodeURIComponent(c)}`, { ...S, method: "DELETE" });
+      await salvarCats(cats.filter((x) => x !== c));
+      if (filtro === c) setFiltro(null);
+    } catch (e) { avisar(e.message); }
+  };
+
+  if (importando) return <Importar api={api} avisar={avisar} cats={cats} nova={nova} apagarCat={apagarCat} fechar={(ok) => { setImportando(false); if (ok) ler().catch((e) => avisar(e.message)); }} />;
   const vis = filtro ? (gastos || []).filter((g) => g.categoria === filtro) : gastos || [];
 
   return (
@@ -265,7 +306,11 @@ export default function Gastos({ api, avisar }) {
       )}
       {gastos === null ? <p className="mu small">Carregando…</p> : !gastos.length ? <p className="mu small">Nenhum gasto neste mês. Toque em "Importar".</p> : (
         <>
-          <Cards categorias={cats.filter((c) => c !== IGNORAR && gastos.some((g) => g.categoria === c))} lista={gastos} ativa={filtro} onCat={(c) => setFiltro(filtro === c ? null : c)} />
+          <div className="gas-sel">
+            <Seletor rotulo={filtro ? `Filtro: ${filtro}` : "Filtrar por categoria"} todas="Todas as categorias" categorias={[...new Set([...cats, ...gastos.map((g) => g.categoria)])].filter((c) => c !== IGNORAR)}
+              lista={gastos} onEscolher={setFiltro} onNova={nova} onApagar={apagarCat} />
+            {filtro && <button className="ghost small" onClick={() => setFiltro(null)} aria-label="Tirar o filtro">× tirar filtro</button>}
+          </div>
           <div className="fin-tab">
             <table>
               <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th className="num-c">Valor</th><th></th></tr></thead>
@@ -275,7 +320,7 @@ export default function Gastos({ api, avisar }) {
                     <td className="mu">{ddmm(g.data)}</td>
                     <td><b>{g.descricao}</b></td>
                     <td><select className="gas-cat" value={g.categoria} onChange={(e) => mudar(g, e.target.value)} aria-label={`Categoria de ${g.descricao}`}>
-                      {[...new Set([...cats.filter((c) => c !== IGNORAR), g.categoria])].map((c) => <option key={c}>{c}</option>)}
+                      {ordem(new Set([...cats, g.categoria])).map((c) => <option key={c}>{c}</option>)}
                     </select></td>
                     <td className="num-c" style={g.valor > 0 ? { color: "#6ee7b7" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>
                     <td><button className="ghost" onClick={() => apagar(g)} aria-label={`Apagar ${g.descricao}`}>×</button></td>
