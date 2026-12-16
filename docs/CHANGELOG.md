@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.6.0 beta — 16/12/2026
+- Módulo Tela cheia: caixinhas por módulo liberado (+ To-do); escolha salva em `user_metadata.painel_telacheia` (sem SQL). "Abrir tela cheia" usa a tela cheia do navegador quando existe e mostra os marcados em mosaico automático (1, 2, 2×2, 3 colunas) com relógio; apps com endereço em quadro, Agenda com calendário, Estudos/IAs com a própria tela.
+
 ## 0.5.0 beta — 16/12/2026
 - SQL `2026-12-16_v040_acesso_padrao.sql`: módulo `telacheia` no catálogo; `painel.tem_algum_acesso()`; `painel.entrar()` (conta que nunca teve acesso ganha agenda + telacheia; bloqueio da Gerência continua valendo); RLS de compromissos/tarefas exige algum módulo liberado.
 - Tela "Acesso não liberado" para quem não tem módulo (master nunca). Função `agenda` recusa (403) quem não tem módulo — publicar a função de novo.

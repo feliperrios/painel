@@ -1,6 +1,14 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.6.0",
+    data: "16/12/2026",
+    itens: [
+      "Tela cheia: marque os módulos que quer ver e toque em \"Abrir tela cheia\". Eles aparecem juntos, em mosaico, com o relógio no topo.",
+      "A escolha fica salva na sua conta, em qualquer aparelho.",
+    ],
+  },
+  {
     versao: "0.5.0",
     data: "16/12/2026",
     itens: [

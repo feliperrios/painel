@@ -15,6 +15,7 @@ const P = {
   agenda: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   gerencia: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
   ias: "M12 3v3M8 6h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM9.5 11v1M14.5 11v1M9.5 15h5M2 11v3M22 11v3",
+  telacheia: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   estudos: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h13v2H6M8 7h7",
   outro: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   bell: "M6 9a6 6 0 0 1 12 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 0 0 4 0",
@@ -22,7 +23,7 @@ const P = {
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   home: "M3 11l9-7 9 7M5 10v10h14V10",
 };
-const COR = { fitflow: "#bef264", etravel: "#7dd3fc", doses: "#f9a8d4", meuchef: "#fdba74", financeiro: "#6ee7b7", agenda: "#c4b5fd", gerencia: "#fde047", ias: "#67e8f9", estudos: "#fca5a5" };
+const COR = { fitflow: "#bef264", etravel: "#7dd3fc", doses: "#f9a8d4", meuchef: "#fdba74", financeiro: "#6ee7b7", agenda: "#c4b5fd", gerencia: "#fde047", ias: "#67e8f9", estudos: "#fca5a5", telacheia: "#e2e8f0" };
 const cor = (id) => COR[id] || "#94a3b8";
 const Ic = ({ k, size = 22 }) => (
   <svg className="ic" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={P[k] || P.outro} /></svg>
@@ -212,6 +213,75 @@ function AppEmbutido({ m }) {
   return (
     <div className="frame">
       <div className="fbody"><iframe key={m.id} title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>
+    </div>
+  );
+}
+
+/* ---------- tela cheia (tablet) ---------- */
+// A pessoa marca os módulos; os marcados aparecem juntos em mosaico, em tela cheia. A escolha fica na conta.
+function TelaCheia({ modulos, comp, tarefas, acoes, user, setUser, avisar, render }) {
+  const opcoes = [...modulos.filter((m) => !["telacheia", "gerencia"].includes(m.id)), { id: "todo", nome: "To-do" }];
+  const [marcados, setMarcados] = useState(() => user.telacheia ?? opcoes.slice(0, 2).map((m) => m.id));
+  const [aberta, setAberta] = useState(false);
+  const [agora, setAgora] = useState(new Date());
+  useEffect(() => { if (!aberta) return; const t = setInterval(() => setAgora(new Date()), 15000); return () => clearInterval(t); }, [aberta]);
+  useEffect(() => {
+    const sai = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setAberta(false); };
+    document.addEventListener("fullscreenchange", sai); document.addEventListener("webkitfullscreenchange", sai);
+    return () => { document.removeEventListener("fullscreenchange", sai); document.removeEventListener("webkitfullscreenchange", sai); };
+  }, []);
+  const trocar = async (id) => {
+    const novo = marcados.includes(id) ? marcados.filter((x) => x !== id) : [...marcados, id];
+    setMarcados(novo);
+    try { setUser(await api.salvarPref({ painel_telacheia: novo })); }
+    catch (e) { setMarcados(marcados); avisar(e.message); }
+  };
+  const abrir = () => {
+    setAberta(true);
+    const el = document.documentElement; const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fs) try { const p = fs.call(el); if (p?.catch) p.catch(() => {}); } catch { /* sem tela cheia do navegador: ocupa a janela */ }
+  };
+  const fechar = () => { setAberta(false); const ex = document.exitFullscreen || document.webkitExitFullscreen; if (document.fullscreenElement || document.webkitFullscreenElement) ex?.call(document); };
+  const vis = opcoes.filter((m) => marcados.includes(m.id));
+
+  if (aberta) return (
+    <div className="tc">
+      <div className="tc-top">
+        <b className="tc-hora">{pad(agora.getHours())}:{pad(agora.getMinutes())}</b>
+        <span className="mu">{cap(agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))}</span>
+        <button className="btn sm sec" onClick={fechar}>Sair da tela cheia</button>
+      </div>
+      <div className={`tc-grade n${Math.min(vis.length, 6)}`}>
+        {vis.map((m) => (
+          <section key={m.id} className="tc-bloco">
+            <h3 style={{ color: cor(m.id) }}><Ic k={m.id} size={18} /> {m.nome}</h3>
+            <div className="tc-corpo">
+              {m.id === "todo" ? <Todo tarefas={tarefas} acoes={acoes} />
+                : m.id === "agenda" ? <AgendaLado comp={comp} acoes={acoes} />
+                : m.url ? <iframe title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
+                : render(m)}
+            </div>
+          </section>
+        ))}
+        {!vis.length && <p className="mu">Nenhum módulo marcado.</p>}
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      <h2>Tela cheia</h2>
+      <p className="mu small" style={{ margin: "4px 0 16px" }}>Marque o que aparece na tela cheia (bom para deixar num tablet). Fica salvo na sua conta.</p>
+      <div className="tc-lista">
+        {opcoes.map((m) => (
+          <label key={m.id} className="tc-op">
+            <input type="checkbox" checked={marcados.includes(m.id)} onChange={() => trocar(m.id)} />
+            <span className="bx" style={{ color: cor(m.id), background: cor(m.id) + "1f" }}><Ic k={m.id} size={18} /></span>
+            <span>{m.nome}</span>
+          </label>
+        ))}
+      </div>
+      <button className="btn" style={{ marginTop: 18 }} disabled={!vis.length} onClick={abrir}><Ic k="telacheia" size={18} /> Abrir tela cheia</button>
     </div>
   );
 }
@@ -853,6 +923,7 @@ export default function App() {
     if (m.id === "agenda") return { txt: compHoje.length ? `Próximo às ${hhmm(compHoje[0].quando)}` : "Nada hoje", n: compHoje.length };
     if (m.id === "ias") return { txt: "Só você vê", n: null };
     if (m.id === "estudos") return { txt: "Suas matérias e cursos", n: null };
+    if (m.id === "telacheia") return { txt: "Monte sua tela para o tablet", n: null };
     if (m.id === "gerencia") return { txt: "Liberar e bloquear módulos", n: "★" };
     return { txt: m.url ? (m.validade ? `Válido até ${br(m.validade)}` : "Acesso liberado") : "Em breve", n: null };
   };
@@ -915,6 +986,8 @@ export default function App() {
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
               : aberto.id === "ias" ? <IAs avisar={avisar} />
               : aberto.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={semLado} setSemLado={setSemLado} />
+              : aberto.id === "telacheia" ? <TelaCheia modulos={modulos} comp={comp} tarefas={tarefas} acoes={acoes} user={user} setUser={setUser} avisar={avisar}
+                  render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "ias" ? <IAs avisar={avisar} /> : <ModuloExterno m={m} />} />
               : <ModuloExterno m={aberto} />}
           </section>
           {aberto.id !== "gerencia" && <aside className={`col ${aberto.id === "estudos" && semLado ? "esconde-d" : ""}`}>
