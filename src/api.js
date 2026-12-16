@@ -8,7 +8,7 @@ const friendly = (status, body) => {
   if (status === 0) return "Sem conexão com o servidor. Verifique a internet.";
   if (status === 401) return "Sessão expirada. Entre novamente.";
   if (status === 403 || body?.code === "42501") return "Sem permissão para isso.";
-  if (status === 406 || body?.code === "PGRST106") return "Banco do painel ainda não configurado (schema painel).";
+  if (status === 406 || body?.code === "PGRST106") return "Banco ainda não configurado (schema fora de Exposed schemas).";
   if (status === 429) return "Muitas tentativas. Aguarde alguns minutos.";
   return "Não foi possível concluir. Tente novamente.";
 };
@@ -93,8 +93,9 @@ export function createApi(cfg) {
       store(null);
     },
     // Tabelas do schema "painel"
-    db: async (path, { method = "GET", body, prefer } = {}) =>
-      call(`/rest/v1/${path}`, { method, body, token: await token(), headers: { ...PROFILE, ...(prefer ? { Prefer: prefer } : {}) } }),
+    // schema: outro schema do mesmo banco (ex.: "financeiro"), que precisa estar em Exposed schemas.
+    db: async (path, { method = "GET", body, prefer, schema } = {}) =>
+      call(`/rest/v1/${path}`, { method, body, token: await token(), headers: { ...(schema ? { "Accept-Profile": schema, "Content-Profile": schema } : PROFILE), ...(prefer ? { Prefer: prefer } : {}) } }),
     // Função "agenda" no servidor (Google Agenda)
     agenda: async (acao, extra = {}) => call("/functions/v1/agenda", { method: "POST", body: { acao, ...extra }, token: await token() }),
     // Função "estudos" no servidor (cursos do Notion). No Supabase ela ficou com o endereço "swift-action".

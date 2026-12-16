@@ -1,6 +1,14 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.9.0",
+    data: "16/12/2026",
+    itens: [
+      "Novo módulo Financeiro: cadastre suas contas (em € ou R$, com dia de vencimento e repetição) e marque as pagas.",
+      "No topo, os cards Atrasadas, A vencer e Pagas mostram os totais e filtram a tabela. Fica salvo na sua conta, em qualquer aparelho.",
+    ],
+  },
+  {
     versao: "0.8.1",
     data: "16/12/2026",
     itens: ["Botão no canto direito do topo esconde e mostra a Agenda e o To-do, em qualquer módulo (o painel lembra sua escolha)."],

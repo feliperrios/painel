@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createApi } from "./api.js";
 import { APP_VERSION, APP_CHANNEL, APP_BUILD } from "./version.js";
 import { NOVIDADES } from "./novidades.js";
+import Financeiro from "./Financeiro.jsx";
 
 const api = createApi(window.PAINEL_CONFIG);
 const APPS_LOGIN_UNICO = ["https://fitflow.orbehub.app"];
@@ -942,6 +943,7 @@ export default function App() {
     if (m.id === "agenda") return { txt: compHoje.length ? `Próximo às ${hhmm(compHoje[0].quando)}` : "Nada hoje", n: compHoje.length };
     if (m.id === "ias") return { txt: "Só você vê", n: null };
     if (m.id === "estudos") return { txt: "Suas matérias e cursos", n: null };
+    if (m.id === "financeiro") return { txt: "Contas do mês", n: null };
     if (m.id === "telacheia") return { txt: "Monte sua tela para o tablet", n: null };
     if (m.id === "gerencia") return { txt: "Liberar e bloquear módulos", n: "★" };
     return { txt: m.url ? (m.validade ? `Válido até ${br(m.validade)}` : "Acesso liberado") : "Em breve", n: null };
@@ -1016,8 +1018,9 @@ export default function App() {
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
               : aberto.id === "ias" ? <IAs avisar={avisar} />
               : aberto.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={semLado} setSemLado={setSemLado} />
+              : aberto.id === "financeiro" ? <Financeiro api={api} avisar={avisar} />
               : aberto.id === "telacheia" ? <TelaCheia modulos={modulos} comp={comp} tarefas={tarefas} acoes={acoes} user={user} setUser={setUser} avisar={avisar}
-                  render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "ias" ? <IAs avisar={avisar} /> : <ModuloExterno m={m} />} />
+                  render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "financeiro" ? <Financeiro api={api} avisar={avisar} /> : m.id === "ias" ? <IAs avisar={avisar} /> : <ModuloExterno m={m} />} />
               : <ModuloExterno m={aberto} />}
           </section>
           {aberto.id !== "gerencia" && <aside className={`col ${semLado ? "esconde-d" : ""}`}>

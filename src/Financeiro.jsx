@@ -1,0 +1,172 @@
+import { useCallback, useEffect, useState } from "react";
+
+// Financeiro, 1ª parte: contas a vencer (visual: tabela da opção 5 + cards de colunas da opção 3).
+// Dados no Supabase compartilhado, schema "financeiro" (SQL 2026-12-16_v050_financeiro.sql).
+const S = { schema: "financeiro" };
+const PASSO = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12, unica: 0 };
+const REPETE = { mensal: "mensal", bimestral: "a cada 2 meses", trimestral: "a cada 3 meses", semestral: "a cada 6 meses", anual: "anual", unica: "uma vez" };
+const MOEDA = { EUR: "€", BRL: "R$" };
+const pad = (n) => String(n).padStart(2, "0");
+const mesDe = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const somaMes = (m, n) => { const [a, b] = m.split("-").map(Number); return mesDe(new Date(a, b - 1 + n, 1)); };
+const difMes = (a, b) => { const [x, y] = a.split("-").map(Number); const [z, w] = b.split("-").map(Number); return (x - z) * 12 + (y - w); };
+const nomeMes = (m) => { const [a, b] = m.split("-").map(Number); const t = new Date(a, b - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+const dinheiro = (v, moeda) => `${MOEDA[moeda]} ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// A conta vence neste mês? (respeita início, fim e repetição)
+export const venceNoMes = (c, mes) => {
+  const d = difMes(mes, c.inicio);
+  if (d < 0 || (c.fim && difMes(mes, c.fim) > 0)) return false;
+  const p = PASSO[c.repete];
+  return p === 0 ? d === 0 : d % p === 0;
+};
+// Data do vencimento no mês (dia 31 em fevereiro vira o último dia).
+export const vencimento = (c, mes) => {
+  const [a, b] = mes.split("-").map(Number);
+  return `${mes}-${pad(Math.min(c.dia, new Date(a, b, 0).getDate()))}`;
+};
+
+const VAZIA = { nome: "", valor: "", moeda: "EUR", dia: "", repete: "mensal", inicio: "", fim: "", categoria: "" };
+
+export default function Financeiro({ api, avisar }) {
+  const hoje = new Date();
+  const hojeTxt = `${mesDe(hoje)}-${pad(hoje.getDate())}`;
+  const [mes, setMes] = useState(mesDe(hoje));
+  const [contas, setContas] = useState(null);
+  const [pagos, setPagos] = useState(new Set()); // "contaId|AAAA-MM"
+  const [filtro, setFiltro] = useState(null);   // null | atrasada | avencer | paga
+  const [form, setForm] = useState(null);       // null | {…conta} (com id = editar)
+  const [salvando, setSalvando] = useState(false);
+
+  const ler = useCallback(async () => {
+    const [cs, ps] = await Promise.all([
+      api.db("contas?select=*&order=dia,nome", S),
+      api.db("pagamentos?select=conta_id,mes", S),
+    ]);
+    setContas(cs);
+    setPagos(new Set(ps.map((p) => `${p.conta_id}|${p.mes}`)));
+  }, [api]);
+  useEffect(() => { ler().catch((e) => { avisar(e.message); setContas([]); }); }, [ler, avisar]);
+
+  const linhas = (contas || []).filter((c) => venceNoMes(c, mes)).map((c) => {
+    const vence = vencimento(c, mes);
+    const pago = pagos.has(`${c.id}|${mes}`);
+    return { ...c, vence, pago, sit: pago ? "paga" : vence < hojeTxt ? "atrasada" : "avencer" };
+  }).sort((a, b) => a.vence.localeCompare(b.vence) || a.nome.localeCompare(b.nome));
+  const totais = (lista) => ["EUR", "BRL"].map((m) => [m, lista.filter((l) => l.moeda === m).reduce((s, l) => s + Number(l.valor), 0)]).filter(([, v]) => v > 0);
+  const txtTotais = (lista) => totais(lista).map(([m, v]) => dinheiro(v, m)).join(" + ") || "—";
+  const grupos = [["atrasada", "Atrasadas", "#fca5a5"], ["avencer", "A vencer", "#fde047"], ["paga", "Pagas", "#6ee7b7"]];
+  const visiveis = filtro ? linhas.filter((l) => l.sit === filtro) : linhas;
+
+  const marcar = async (l) => {
+    const k = `${l.id}|${mes}`;
+    const antes = pagos;
+    const novo = new Set(pagos);
+    if (l.pago) novo.delete(k); else novo.add(k);
+    setPagos(novo);
+    try {
+      if (l.pago) await api.db(`pagamentos?conta_id=eq.${l.id}&mes=eq.${mes}`, { ...S, method: "DELETE" });
+      else await api.db("pagamentos", { ...S, method: "POST", body: { conta_id: l.id, mes } });
+    } catch (e) { setPagos(antes); avisar(e.message); }
+  };
+
+  const abrirForm = (c) => setForm(c ? { ...VAZIA, ...c, valor: String(c.valor).replace(".", ","), dia: String(c.dia), fim: c.fim || "", categoria: c.categoria || "" } : { ...VAZIA, inicio: mes });
+  const salvar = async (e) => {
+    e.preventDefault();
+    const valor = Number(String(form.valor).replace(/\./g, "").replace(",", "."));
+    const dia = Number(form.dia);
+    if (!form.nome.trim()) return avisar("Dê um nome à conta.");
+    if (!Number.isFinite(valor) || valor < 0) return avisar("Valor inválido. Use, por exemplo, 930,00.");
+    if (!Number.isInteger(dia) || dia < 1 || dia > 31) return avisar("Dia do vencimento: de 1 a 31.");
+    if (!form.inicio) return avisar("Escolha o mês de início.");
+    if (form.fim && form.fim < form.inicio) return avisar("O mês final vem antes do início.");
+    const body = { nome: form.nome.trim(), valor, moeda: form.moeda, dia, repete: form.repete, inicio: form.inicio, fim: form.repete === "unica" ? null : form.fim || null, categoria: form.categoria.trim() || null };
+    setSalvando(true);
+    try {
+      if (form.id) await api.db(`contas?id=eq.${form.id}`, { ...S, method: "PATCH", body });
+      else await api.db("contas", { ...S, method: "POST", body });
+      setForm(null);
+      await ler();
+      avisar("Conta salva.", true);
+    } catch (err) { avisar(err.message); }
+    finally { setSalvando(false); }
+  };
+  const apagar = async () => {
+    if (!confirm(`Apagar a conta "${form.nome}" e todos os pagamentos marcados dela?`)) return;
+    try { await api.db(`contas?id=eq.${form.id}`, { ...S, method: "DELETE" }); setForm(null); await ler(); avisar("Conta apagada.", true); }
+    catch (err) { avisar(err.message); }
+  };
+  const campo = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
+
+  return (
+    <div className="fin">
+      <div className="fin-h">
+        <h2>Contas a vencer</h2>
+        <div className="fin-mes">
+          <button className="ghost" onClick={() => setMes(somaMes(mes, -1))} aria-label="Mês anterior">‹</button>
+          <span>{nomeMes(mes)}</span>
+          <button className="ghost" onClick={() => setMes(somaMes(mes, 1))} aria-label="Próximo mês">›</button>
+        </div>
+        <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => abrirForm(null)}>+ Conta</button>
+      </div>
+
+      <div className="fin-cards">
+        {grupos.map(([k, t, c]) => {
+          const ls = linhas.filter((l) => l.sit === k);
+          return (
+            <button key={k} className={`fin-card ${filtro === k ? "on" : ""}`} style={{ "--c": c }} aria-pressed={filtro === k} onClick={() => setFiltro(filtro === k ? null : k)}>
+              <b style={{ color: c }}>{t} · {ls.length}</b>
+              <span>{txtTotais(ls)}</span>
+              {ls.slice(0, 3).map((l) => <span key={l.id} className="mu small">{l.nome} · {l.vence.slice(8)}/{l.vence.slice(5, 7)}</span>)}
+              {ls.length > 3 && <span className="mu small">+ {ls.length - 3}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {form && (
+        <form className="fin-form" onSubmit={salvar}>
+          <label>Conta<input required maxLength={80} {...campo("nome")} placeholder="Aluguel" /></label>
+          <label>Valor<input required inputMode="decimal" {...campo("valor")} placeholder="930,00" /></label>
+          <label>Moeda<select {...campo("moeda")}><option value="EUR">€ euro</option><option value="BRL">R$ real</option></select></label>
+          <label>Vence no dia<input required type="number" min="1" max="31" {...campo("dia")} /></label>
+          <label>Repete<select {...campo("repete")}>{Object.entries(REPETE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+          <label>{form.repete === "unica" ? "Mês" : "Começa em"}<input required type="month" {...campo("inicio")} /></label>
+          {form.repete !== "unica" && <label>Termina em <span className="mu">(opcional)</span><input type="month" {...campo("fim")} /></label>}
+          <label>Categoria <span className="mu">(opcional)</span><input maxLength={40} {...campo("categoria")} placeholder="Casa" /></label>
+          <div className="fin-acoes">
+            <button className="btn sm" disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
+            <button type="button" className="ghost" onClick={() => setForm(null)}>Cancelar</button>
+            {form.id && <button type="button" className="ghost fin-del" onClick={apagar}>Apagar conta</button>}
+          </div>
+        </form>
+      )}
+
+      <div className="fin-tab">
+        {contas === null ? <p className="mu small">Carregando…</p> : !visiveis.length ? (
+          <p className="mu small">{!contas.length ? "Nenhuma conta ainda. Toque em \"+ Conta\"." : filtro ? "Nenhuma conta nesse grupo." : "Nenhuma conta vence neste mês."}</p>
+        ) : (
+          <table>
+            <thead><tr><th>Pago</th><th>Conta</th><th>Vence</th><th className="hide-m">Repete</th><th className="hide-m">Categoria</th><th className="num-c">Valor</th></tr></thead>
+            <tbody>
+              {visiveis.map((l) => (
+                <tr key={l.id} className={l.pago ? "pago" : ""}>
+                  <td><input type="checkbox" checked={l.pago} onChange={() => marcar(l)} aria-label={`${l.nome} paga`} /></td>
+                  <td><button className="fin-nome" onClick={() => abrirForm(l)} title="Editar">{l.nome}</button></td>
+                  <td className={l.sit === "atrasada" ? "atr" : ""}>{l.vence.slice(8)}/{l.vence.slice(5, 7)}</td>
+                  <td className="mu hide-m">{REPETE[l.repete]}{l.fim ? ` até ${l.fim.slice(5)}/${l.fim.slice(0, 4)}` : ""}</td>
+                  <td className="mu hide-m">{l.categoria || ""}</td>
+                  <td className="num-c">{dinheiro(l.valor, l.moeda)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr><td colSpan={3} className="mu">Total do mês</td><td colSpan={3} className="num-c">{txtTotais(linhas)}</td></tr>
+              <tr><td colSpan={3} className="mu">Falta pagar</td><td colSpan={3} className="num-c" style={{ color: "#6ee7b7" }}>{txtTotais(linhas.filter((l) => !l.pago))}</td></tr>
+            </tfoot>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
