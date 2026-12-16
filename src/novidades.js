@@ -1,6 +1,15 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.1.1",
+    data: "16/12/2026",
+    itens: [
+      "Os apps (FitFlow, E-Travel, Doses) abrem dentro do painel, com Agenda e To-do ao lado.",
+      "Se um app pedir login com Google, use \"Abrir em nova aba\" uma vez; depois ele abre aqui já logado.",
+      "Ícone próprio do painel na aba do navegador.",
+    ],
+  },
+  {
     versao: "0.1.0",
     data: "16/12/2026",
     itens: [

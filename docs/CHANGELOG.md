@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.1.1 beta — 16/12/2026
+- Módulo com endereço abre num quadro (iframe) na área principal, com Agenda/To-do ao lado; botão "Abrir em nova aba" para o 1º login com Google (Google bloqueia login dentro de quadro).
+- Erro de carregamento aparece na tela (com "Tentar de novo") em vez de "nenhum módulo".
+- Favicon próprio (bento lima).
+
 ## 0.1.0 beta — 16/12/2026
 - Primeira versão: login Google, cards Bento dos módulos liberados (tabela `painel.acessos`).
 - Card aberto: painel do módulo + coluna Agenda (em cima) e To-do (embaixo); no celular, abas Módulo/Agenda/To-do.

@@ -82,6 +82,13 @@ button { cursor: pointer; background: none; border: 0; }
 .main h2 { font-size: 24px; }
 .dia { font-size: 13px; color: var(--mu); text-transform: capitalize; margin-bottom: 4px; }
 
+/* app embutido */
+.bn.main.app { padding: 0; overflow: hidden; }
+.frame { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.fbar { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--bd); }
+.fbar span { flex: 1; min-width: 0; }
+.frame iframe { flex: 1; width: 100%; border: 0; background: #fff; min-height: 0; }
+
 /* agenda / to-do */
 .side h3 { font-size: 15px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .side h3 small { font: 500 12px Inter, sans-serif; color: var(--mu); }
@@ -187,6 +194,9 @@ button { cursor: pointer; background: none; border: 0; }
   .seg button { flex: 1; padding: 8px; border-radius: 9px; font-size: 14px; color: var(--mu); }
   .seg .on { background: #243040; color: var(--tx); }
   .hide-m { display: none !important; }
+  .bn.main.app { height: calc(100vh - 190px); min-height: 480px; }
+  .fbar span { display: none; }
+  .fbar { justify-content: flex-end; }
   .side.grow { height: auto; }
   .tr { grid-template-columns: 1fr auto; }
   .tr.th { display: none; }

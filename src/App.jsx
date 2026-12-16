@@ -141,17 +141,24 @@ function Todo({ tarefas, acoes }) {
 
 /* ---------- módulos ---------- */
 function ModuloExterno({ m }) {
-  return (
-    <div className="mod">
-      <span className="bx big" style={{ color: cor(m.id), background: cor(m.id) + "1f" }}><Ic k={m.id} size={34} /></span>
-      <h2>{m.nome}</h2>
-      <p className="mu">{m.descricao}</p>
-      {m.validade && <p className="mu small">Acesso válido até {br(m.validade)}</p>}
-      {m.url ? (
-        <a className="btn" href={m.url} target="_blank" rel="noopener noreferrer"><Ic k="ext" size={18} /> Abrir {m.nome}</a>
-      ) : (
+  if (!m.url) {
+    return (
+      <div className="mod">
+        <span className="bx big" style={{ color: cor(m.id), background: cor(m.id) + "1f" }}><Ic k={m.id} size={34} /></span>
+        <h2>{m.nome}</h2>
+        <p className="mu">{m.descricao}</p>
         <p className="tag">Em breve</p>
-      )}
+      </div>
+    );
+  }
+  // O app abre aqui dentro. Login com Google não funciona dentro de quadro: na 1ª vez, entre pela aba nova.
+  return (
+    <div className="frame">
+      <div className="fbar">
+        <span className="mu small">Se o {m.nome} pedir login com Google, entre uma vez pela aba nova; depois ele abre aqui já logado.</span>
+        <a className="btn sm sec" href={m.url} target="_blank" rel="noopener noreferrer"><Ic k="ext" size={16} /> Abrir em nova aba</a>
+      </div>
+      <iframe key={m.id} title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
     </div>
   );
 }
@@ -566,7 +573,7 @@ export default function App() {
               <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{t}</button>
             ))}
           </div>}
-          <section className={`bn main ${aba === "mod" || aberto.id === "gerencia" ? "" : "hide-m"} ${aberto.id === "gerencia" ? "flat" : ""}`}>
+          <section className={`bn main ${aba === "mod" || aberto.id === "gerencia" ? "" : "hide-m"} ${aberto.id === "gerencia" ? "flat" : ""} ${aberto.url && !["agenda", "gerencia", "ias"].includes(aberto.id) ? "app" : ""}`}>
             {aberto.id === "agenda" ? <AgendaCompleta comp={comp} acoes={acoes} />
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
               : aberto.id === "ias" ? <IAs avisar={avisar} />
