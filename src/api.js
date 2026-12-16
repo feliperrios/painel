@@ -97,6 +97,8 @@ export function createApi(cfg) {
       call(`/rest/v1/${path}`, { method, body, token: await token(), headers: { ...PROFILE, ...(prefer ? { Prefer: prefer } : {}) } }),
     // Função "agenda" no servidor (Google Agenda)
     agenda: async (acao, extra = {}) => call("/functions/v1/agenda", { method: "POST", body: { acao, ...extra }, token: await token() }),
+    // Função "estudos" no servidor (cursos do Notion)
+    estudos: async () => call("/functions/v1/estudos", { method: "POST", body: { acao: "sync" }, token: await token() }),
     rpc: async (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: args, token: await token(), headers: PROFILE }),
   };
 }

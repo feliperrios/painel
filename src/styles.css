@@ -233,3 +233,15 @@ button { cursor: pointer; background: none; border: 0; }
 .gsync .ghost { font-size: 12px; padding: 4px 6px; }
 .gpt { width: 8px; height: 8px; border-radius: 50%; background: #4285f4; flex: none; }
 .ag .bar.g { background: #4285f4; }
+
+/* estudos (opção 1: grade de cards) */
+.esth { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.esth h2 { flex: 1; }
+.sync { color: var(--mu); display: inline-flex; align-items: center; gap: 6px; }
+.estg { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.estc { background: var(--s2); border: 1px solid var(--bd); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 130px; }
+.estc .em { font-size: 22px; }
+.estc b { font-family: Sora, Inter, sans-serif; font-size: 14px; }
+.estf { margin-top: auto; display: flex; }
+.nb { font-size: 12px; color: var(--mu); border: 1px solid var(--bd); border-radius: 6px; padding: 2px 8px; text-decoration: none; }
+.nb:hover { color: var(--tx); }
