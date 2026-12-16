@@ -2,6 +2,7 @@
 
 ## 0.11.1 beta — 16/12/2026
 - lerPockets: tira caracteres que não são letra no início do nome (ícone lido como "=" ou "0]") e ignora All Savings & Funds, Borrowed e Personal loan. Limpeza dos pockets já salvos: SaaS_Financeiro/sql/2026-12-16_limpar_pockets.sql.
+- Resumo: meta do pocket = meta manual ou, se vazia, soma das contas EUR do mês com categoria igual ao nome do pocket (contas em R$ ficam fora).
 
 ## 0.11.0 beta — 16/12/2026
 - Financeiro: abas Resumo | Contas a vencer | Gastos | Regras e metas (src/Resumo.jsx). Resumo = visual opção 4 bento (SaaS_Financeiro/visual/resumo/): rosca SVG das saídas em € (top 5 + Outros), Entradas, Saídas, Contas a pagar (não pagas do mês, € + R$), pockets com barra de meta. Print dos pockets: OCR (lerPockets em csv.js) → conferência editável → upsert financeiro.pockets (user_id,nome) + linha em pocket_saldos. Regras e metas: meta por pocket (PATCH no blur), apagar pocket; "Regras" é espaço reservado.

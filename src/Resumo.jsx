@@ -134,6 +134,8 @@ export default function Resumo({ api, avisar }) {
   const aPagar = dados.contas.filter((c) => venceNoMes(c, mes) && !dados.pagos.has(c.id));
   const somaMoeda = (m) => aPagar.filter((c) => c.moeda === m).reduce((s, c) => s + Number(c.valor), 0);
   const brl = somaMoeda("BRL");
+  // Meta do pocket: a que você digitou em Regras e metas; sem ela, a soma das contas em € do mês com categoria = nome do pocket.
+  const metaDe = (p) => p.meta != null ? Number(p.meta) : dados.contas.filter((c) => c.moeda === "EUR" && venceNoMes(c, mes) && (c.categoria || "").toLowerCase() === p.nome.toLowerCase()).reduce((s, c) => s + Number(c.valor), 0) || null;
   const ultimo = dados.pockets.reduce((m, p) => (p.atualizado > m ? p.atualizado : m), "");
 
   return (
@@ -165,13 +167,13 @@ export default function Resumo({ api, avisar }) {
         <div className="bn res-larga"><span className="mu">Contas a pagar</span><b className="res-n">{eur(somaMoeda("EUR"))}</b><span className="mu small">{brl ? `+ ${dinheiro(brl, "BRL")} · ` : ""}{aPagar.length} conta{aPagar.length === 1 ? "" : "s"} em aberto</span></div>
         <div className="bn res-larga">
           <div className="fin-h"><h3>Pockets</h3>{ultimo && <span className="mu small">print de {new Date(ultimo).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>}</div>
-          {!dados.pockets.length ? <p className="mu small">Nenhum pocket ainda. Toque em "Subir print dos pockets".</p> : dados.pockets.map((p) => (
+          {!dados.pockets.length ? <p className="mu small">Nenhum pocket ainda. Toque em "Subir print dos pockets".</p> : dados.pockets.map((p) => { const meta = metaDe(p); return (
             <div key={p.id} className="res-pk">
-              <div className="res-li"><b className="grow">{p.nome}</b><b>{eur(p.saldo)}</b>{p.meta != null && <span className="mu">/ {eur(p.meta)}</span>}</div>
-              {p.meta > 0 && <div className="res-bar" role="progressbar" aria-valuenow={Math.round((p.saldo / p.meta) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.nome}: meta`}>
-                <b style={{ width: `${Math.max(0, Math.min(100, (p.saldo / p.meta) * 100))}%` }} /></div>}
+              <div className="res-li"><b className="grow">{p.nome}</b><b>{eur(p.saldo)}</b>{meta != null && <span className="mu">/ {eur(meta)}</span>}</div>
+              {meta > 0 && <div className="res-bar" role="progressbar" aria-valuenow={Math.round((p.saldo / meta) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.nome}: meta`}>
+                <b style={{ width: `${Math.max(0, Math.min(100, (p.saldo / meta) * 100))}%` }} /></div>}
             </div>
-          ))}
+          ); })}
         </div>
       </div>
     </>
@@ -202,7 +204,7 @@ export function RegrasMetas({ api, avisar }) {
     <>
       <div className="bn">
         <h3>Metas dos pockets</h3>
-        <p className="mu small" style={{ margin: "4px 0 10px" }}>Digite a meta e saia do campo: salva na hora. Vazio = sem meta.</p>
+        <p className="mu small" style={{ margin: "4px 0 10px" }}>Digite a meta e saia do campo: salva na hora. Vazio = soma das contas em € do mês ligadas a esse pocket (categoria da conta = nome do pocket).</p>
         {pockets === null ? <p className="mu small">Carregando…</p> : !pockets.length ? <p className="mu small">Nenhum pocket ainda. Suba um print na aba Resumo.</p> : (
           <div className="fin-tab"><table><tbody>
             {pockets.map((p) => (
