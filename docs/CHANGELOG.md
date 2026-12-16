@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.3.3 beta — 16/12/2026
+- Estudos chamava `/functions/v1/estudos`, mas a função foi publicada com o endereço (slug) `swift-action` (nome de exibição "estudos"): 404 sem CORS aparecia como "Sem conexão". Site passa a chamar `swift-action`.
+
 ## 0.3.2 beta — 16/12/2026
 - Título da aba: "Painel Orbe Hub".
 
