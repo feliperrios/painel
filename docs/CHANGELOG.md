@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.1.3 beta — 16/12/2026
+- iPhone: iframe do módulo ficava baixo (Safari ignora flex:1 em iframe); agora fica em posição absoluta ocupando o quadro inteiro; altura usa 100dvh.
+
 ## 0.1.2 beta — 16/12/2026
 - Agenda lateral = mini-calendário (estilo Google Agenda): grade do mês, navegação de mês, hoje em lima, ponto nos dias com compromisso; clicar num dia lista e adiciona compromissos naquele dia.
 

@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.1.3",
+    data: "16/12/2026",
+    itens: ["No celular, o app aberto dentro do painel agora ocupa a área toda."],
+  },
+  {
     versao: "0.1.2",
     data: "16/12/2026",
     itens: [

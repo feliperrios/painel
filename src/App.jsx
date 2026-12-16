@@ -188,7 +188,7 @@ function ModuloExterno({ m }) {
         <span className="mu small">Se o {m.nome} pedir login com Google, entre uma vez pela aba nova; depois ele abre aqui já logado.</span>
         <a className="btn sm sec" href={m.url} target="_blank" rel="noopener noreferrer"><Ic k="ext" size={16} /> Abrir em nova aba</a>
       </div>
-      <iframe key={m.id} title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />
+      <div className="fbody"><iframe key={m.id} title={m.nome} src={m.url} allow="clipboard-read; clipboard-write; geolocation; camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>
     </div>
   );
 }
