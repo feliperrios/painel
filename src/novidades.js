@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.3.1",
+    data: "16/12/2026",
+    itens: ["Ícone próprio do painel também no Safari e na tela de início do iPhone/iPad."],
+  },
+  {
     versao: "0.3.0",
     data: "16/12/2026",
     itens: [

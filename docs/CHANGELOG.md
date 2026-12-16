@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.3.1 beta — 16/12/2026
+- Favicon em PNG 32px + favicon.ico + apple-touch-icon 180px (Safari ignora o SVG e mostrava o ícone do site da Orbe).
+
 ## 0.3.0 beta — 16/12/2026
 - Módulo Estudos (visual opção 1, grade de cards): tabela `painel.estudos_materias` (RLS por dono + `tem_acesso('estudos')`), "+ Criar matéria" e apagar matérias criadas no painel. SQL `2026-12-16_v030_estudos.sql`.
 - Cursos do Notion: função `estudos` lê as subpáginas da página "Meus cursos" (ignora "Revisor" e o índice), grava/atualiza e remove os que saíram do Notion. Só o master sincroniza. Sincroniza ao abrir o módulo e ao tocar no aviso "Sincronizado com o Notion". Passo a passo: `docs/NOTION_ESTUDOS.md`.
