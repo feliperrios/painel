@@ -1,5 +1,9 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.9.0 beta — 16/12/2026
+- Módulo Financeiro, 1ª parte: contas a vencer (src/Financeiro.jsx). Visual: tabela (opção 5) + cards Atrasadas/A vencer/Pagas (opção 3) que filtram (SaaS_Financeiro/visual/). Contas com repetição mensal/2/3/6 meses/anual/única, início e fim (AAAA-MM); pagamento marcado por mês. Totais separados em € e R$.
+- SQL `2026-12-16_v050_financeiro.sql` (schema `financeiro`: contas, pagamentos; RLS com painel.tem_acesso('financeiro')). Adicionar `financeiro` em Data API > Exposed schemas. `api.db` aceita `{ schema }`.
+
 ## 0.8.1 beta — 16/12/2026
 - Botão no topo (direita) para esconder/mostrar a coluna Agenda/To-do em qualquer módulo, no computador; guardado em localStorage `orbe_painel_semlado`. O botão «/» do Estudos usa o mesmo estado.
 
