@@ -1,6 +1,14 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.10.1",
+    data: "16/12/2026",
+    itens: [
+      "Gastos: as categorias agora ficam numa caixa que abre a lista em ordem alfabética, com \"+ Nova categoria\" fixa no fim.",
+      "O × ao lado da categoria exclui da sua lista; \"× tirar filtro\" volta a mostrar tudo. Suas categorias ficam salvas na conta.",
+    ],
+  },
+  {
     versao: "0.10.0",
     data: "16/12/2026",
     itens: [
