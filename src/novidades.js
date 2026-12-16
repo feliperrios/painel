@@ -1,6 +1,15 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.4.0",
+    data: "16/12/2026",
+    itens: [
+      "Estudos: os cursos ficam numa lista à esquerda e abrem aqui mesmo, num editor à direita.",
+      "Toque num texto para editar, marque as caixinhas e toque em \"Salvar no Notion\": a página original muda junto.",
+      "Subpáginas abrem no mesmo editor. Tabelas e imagens aparecem só para leitura.",
+    ],
+  },
+  {
     versao: "0.3.3",
     data: "16/12/2026",
     itens: ["Estudos: a sincronização com o Notion passa a funcionar."],

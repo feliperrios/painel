@@ -18,9 +18,9 @@ export function createApi(cfg) {
   const base = String(cfg.url).replace(/\/+$/, "");
   let session = null;
 
-  const call = async (path, { method = "GET", body, token, headers = {} } = {}) => {
+  const call = async (path, { method = "GET", body, token, headers = {}, espera = 20000 } = {}) => {
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 20000);
+    const timer = setTimeout(() => ctl.abort(), espera);
     let res;
     try {
       res = await fetch(base + path, {
@@ -98,7 +98,8 @@ export function createApi(cfg) {
     // Função "agenda" no servidor (Google Agenda)
     agenda: async (acao, extra = {}) => call("/functions/v1/agenda", { method: "POST", body: { acao, ...extra }, token: await token() }),
     // Função "estudos" no servidor (cursos do Notion). No Supabase ela ficou com o endereço "swift-action".
-    estudos: async () => call("/functions/v1/swift-action", { method: "POST", body: { acao: "sync" }, token: await token() }),
+    // acao: sync | ler {pagina} | salvar {pagina, mudancas, novos}. Páginas grandes do Notion demoram: espera 60 s.
+    estudos: async (acao = "sync", extra = {}) => call("/functions/v1/swift-action", { method: "POST", body: { acao, ...extra }, token: await token(), espera: 60000 }),
     rpc: async (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: args, token: await token(), headers: PROFILE }),
   };
 }
