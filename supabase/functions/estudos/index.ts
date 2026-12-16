@@ -5,8 +5,9 @@
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const NT = Deno.env.get("NOTION_TOKEN") ?? "";
-const PAG = (Deno.env.get("NOTION_PAGINA") ?? "").replace(/-/g, "");
+const NT = (Deno.env.get("NOTION_TOKEN") ?? "").trim();
+// Aceita o id puro, com hífens ou o link inteiro da página: usa os últimos 32 caracteres hexadecimais.
+const PAG = ((Deno.env.get("NOTION_PAGINA") ?? "").replace(/-/g, "").match(/[0-9a-f]{32}(?![0-9a-f])/gi) ?? []).pop() ?? "";
 const PAINEL = "https://painel.orbehub.app";
 // Subpáginas que não são cursos
 const IGNORAR = [/^revisor$/i, /índice/i];
@@ -47,7 +48,10 @@ async function notion(path: string) {
   const r = await fetch(`https://api.notion.com/v1/${path}`, { headers: { Authorization: `Bearer ${NT}`, "Notion-Version": "2022-06-28" } });
   if (r.status === 401) throw new Error("Token do Notion inválido. Confira o segredo NOTION_TOKEN.");
   if (r.status === 404) throw new Error("O Notion não achou a página. Conecte a integração na página \"Meus cursos\".");
-  if (!r.ok) throw new Error(`Notion ${r.status}`);
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(`Notion ${r.status}: ${j.message ?? "erro"}`);
+  }
   return r.json();
 }
 
