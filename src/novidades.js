@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.11.1",
+    data: "16/12/2026",
+    itens: ["Print dos pockets: nomes saem sem o símbolo do ícone (\"= Aluguel\" vira \"Aluguel\") e o total \"All Savings & Funds\", \"Borrowed\" e \"Personal loan\" não entram mais como pocket."],
+  },
+  {
     versao: "0.11.0",
     data: "16/12/2026",
     itens: [
