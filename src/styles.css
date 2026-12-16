@@ -234,14 +234,58 @@ button { cursor: pointer; background: none; border: 0; }
 .gpt { width: 8px; height: 8px; border-radius: 50%; background: #4285f4; flex: none; }
 .ag .bar.g { background: #4285f4; }
 
-/* estudos (opção 1: grade de cards) */
-.esth { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* estudos (opção 3: lista + editor) */
+.est { display: flex; gap: 18px; min-height: 100%; }
+.estl { width: 250px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+.esth { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .esth h2 { flex: 1; }
-.sync { color: var(--mu); display: inline-flex; align-items: center; gap: 6px; }
-.estg { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-.estc { background: var(--s2); border: 1px solid var(--bd); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-height: 130px; }
-.estc .em { font-size: 22px; }
-.estc b { font-family: Sora, Inter, sans-serif; font-size: 14px; }
-.estf { margin-top: auto; display: flex; }
-.nb { font-size: 12px; color: var(--mu); border: 1px solid var(--bd); border-radius: 6px; padding: 2px 8px; text-decoration: none; }
-.nb:hover { color: var(--tx); }
+.sync { color: var(--mu); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.filtro.estf { margin: 0; max-width: none; }
+.estlista { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.estlista button { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px 10px; border-radius: 10px; font-size: 14px; }
+.estlista button:hover { background: var(--s2); }
+.estlista button.on { background: var(--li); color: #0b0f14; font-weight: 600; }
+.este { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--bd); padding-left: 22px; }
+.estbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--bd); margin-bottom: 14px; position: sticky; top: 0; background: var(--s1); z-index: 1; }
+.trilha { min-width: 0; }
+.lnk { color: var(--mu); text-decoration: underline; padding: 0; }
+.show-m { display: none; }
+.estdoc { max-width: 760px; }
+.estdoc h1 { font-size: 28px; margin: 4px 0 14px; }
+.estic { font-size: 40px; }
+.blks { display: flex; flex-direction: column; gap: 4px; }
+.blk { font-size: 15px; }
+.blk .blks { margin-top: 4px; padding-left: 4px; }
+.blk-h { margin: 16px 0 4px; font-family: Sora, Inter, sans-serif; }
+h2.blk-h { font-size: 22px; } h3.blk-h { font-size: 18px; } h4.blk-h { font-size: 16px; }
+.blk-tx { display: block; cursor: text; border-radius: 6px; padding: 1px 4px; margin: 0 -4px; white-space: pre-wrap; }
+.blk-tx:hover { background: #ffffff08; }
+.blk-tx.ed, input.ed { outline: 1px dashed #bef26499; background: #bef2640d; }
+.blk-in { width: 100%; background: var(--s2); border: 1px solid var(--li); border-radius: 8px; padding: 6px 8px; font: inherit; resize: vertical; }
+.blk-in.fim { border-color: var(--bd); margin-top: 16px; }
+.li { display: flex; gap: 8px; align-items: flex-start; }
+.li .mk { color: var(--mu); min-width: 16px; }
+.li input[type=checkbox] { margin-top: 4px; accent-color: var(--li); width: 16px; height: 16px; flex: none; }
+.feito > .blk-tx { color: var(--mu); text-decoration: line-through; }
+.co { display: flex; gap: 10px; background: var(--s2); border-radius: 12px; padding: 10px 14px; margin: 4px 0; }
+blockquote.blk { border-left: 3px solid var(--bd); padding-left: 12px; }
+details.blk summary { cursor: pointer; }
+.sub { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--s2); font-size: 14px; text-align: left; width: 100%; }
+.sub:hover { background: #202a37; }
+.blk-hr { border: 0; border-top: 1px solid var(--bd); margin: 10px 0; }
+pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overflow-x: auto; font-size: 13px; }
+.blk-img { max-width: 100%; border-radius: 10px; }
+.tblw { overflow-x: auto; }
+.tblw table { border-collapse: collapse; font-size: 13px; }
+.tblw td, .tblw th { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tblw th { background: var(--s2); }
+.cols { display: flex; gap: 16px; }
+@media (max-width: 900px) {
+  .est { flex-direction: column; }
+  .estl { width: auto; }
+  .este { border-left: 0; padding-left: 0; }
+  .show-m { display: inline-flex; }
+  .trilha { order: 5; flex-basis: 100%; }
+  .estbar .btn { margin-left: auto; }
+  .cols { flex-direction: column; }
+}

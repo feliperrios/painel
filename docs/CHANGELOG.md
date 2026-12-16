@@ -1,5 +1,11 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.4.0 beta — 16/12/2026
+- Estudos visual opção 3 (lista + editor): cursos à esquerda, conteúdo da página do Notion à direita, com trilha para subpáginas.
+- Função `estudos` ganhou `ler` (blocos até 3 níveis: texto rico, listas, to-do, callout, toggle, citação, tabela, colunas, código, imagem, subpáginas) e `salvar` (PATCH do rich_text/checked dos blocos alterados + parágrafos novos no fim). Bloco editado volta como texto simples (perde negrito/links daquele bloco). Também aceita NOTION_PAGINA como link/id com hífens e mostra a mensagem de erro do Notion.
+- Campo do topo da lista vira busca (sem acento/maiúsculas); "+ Criar matéria" abre caixa (modal) com o nome.
+- Exige republicar a função `estudos` (swift-action) no Supabase. Sem SQL.
+
 ## 0.3.3 beta — 16/12/2026
 - Estudos chamava `/functions/v1/estudos`, mas a função foi publicada com o endereço (slug) `swift-action` (nome de exibição "estudos"): 404 sem CORS aparecia como "Sem conexão". Site passa a chamar `swift-action`.
 
