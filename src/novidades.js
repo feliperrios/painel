@@ -1,6 +1,13 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.7.0",
+    data: "16/12/2026",
+    itens: [
+      "FitFlow dentro do painel abre já com a sua conta, sem pedir login (a partir do FitFlow 1.6.0).",
+    ],
+  },
+  {
     versao: "0.6.0",
     data: "16/12/2026",
     itens: [

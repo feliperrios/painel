@@ -101,6 +101,8 @@ export function createApi(cfg) {
     // acao: sync | ler {pagina} | salvar {pagina, mudancas, novos}. Páginas grandes do Notion demoram: espera 60 s.
     estudos: async (acao = "sync", extra = {}) => call("/functions/v1/swift-action", { method: "POST", body: { acao, ...extra }, token: await token(), espera: 60000 }),
     // Preferências da pessoa (ficam na conta, valem em qualquer aparelho)
+    // Token de acesso atual (renova se preciso), para emprestar a apps Orbe embutidos (ex.: FitFlow).
+    acesso: async () => { const t = await token(); return { access_token: t, expires_at: session.expires_at }; },
     salvarPref: async (data) => { const u = userOf(await call("/auth/v1/user", { method: "PUT", body: { data }, token: await token() })); store({ ...session, user: u }); return u; },
     rpc: async (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: args, token: await token(), headers: PROFILE }),
   };

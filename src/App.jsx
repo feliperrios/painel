@@ -4,6 +4,7 @@ import { APP_VERSION, APP_CHANNEL, APP_BUILD } from "./version.js";
 import { NOVIDADES } from "./novidades.js";
 
 const api = createApi(window.PAINEL_CONFIG);
+const APPS_LOGIN_UNICO = ["https://fitflow.orbehub.app"];
 
 /* ---------- ícones e cores ---------- */
 const P = {
@@ -800,6 +801,19 @@ export default function App() {
     if (!api) { setUser(null); return; }
     api.restore().then(setUser).catch((e) => { setErroLogin(e.message); setUser(null); });
   }, []);
+
+  // Login único: apps Orbe abertos aqui dentro (mesmo Supabase) pedem o token de acesso em vez de pedir login.
+  // Só responde aos endereços da lista e só o token de acesso (o refresh token fica só com o painel).
+  useEffect(() => {
+    if (!user) return;
+    const ouvir = async (ev) => {
+      if (!APPS_LOGIN_UNICO.includes(ev.origin) || ev.data?.tipo !== "orbe:pedir-sessao" || !ev.source) return;
+      try { ev.source.postMessage({ tipo: "orbe:sessao", sessao: await api.acesso() }, ev.origin); }
+      catch { ev.source.postMessage({ tipo: "orbe:sessao", sessao: null }, ev.origin); }
+    };
+    window.addEventListener("message", ouvir);
+    return () => window.removeEventListener("message", ouvir);
+  }, [user]);
 
   const carregar = useCallback(async (u) => {
     const hoje = ymd(new Date());
