@@ -196,7 +196,8 @@ button { cursor: pointer; background: none; border: 0; }
   .seg button { flex: 1; padding: 8px; border-radius: 9px; font-size: 14px; color: var(--mu); }
   .seg .on { background: #243040; color: var(--tx); }
   .hide-m { display: none !important; }
-  .bn.main.app { height: calc(100vh - 190px); height: calc(100dvh - 190px); min-height: 480px; }
+  /* 100vh = altura com a barra do Safari recolhida (no iOS 26 ela flutua por cima); -230px = topo + abas + folga p/ a barra. dvh deixava um vão embaixo. */
+  .bn.main.app { height: calc(100vh - 230px); min-height: 480px; }
   .side.grow { height: auto; }
   .tr { grid-template-columns: 1fr auto; }
   .tr.th { display: none; }
