@@ -793,6 +793,9 @@ export default function App() {
   const [pronto, setPronto] = useState(false); // módulos já carregados
   const [google, setGoogle] = useState(null); // null = verificando | false | true
   const [sincronizando, setSincronizando] = useState(false);
+  // Barra lateral de módulos: aberta ou recolhida (some de vez). Guardada no aparelho; no celular começa recolhida.
+  const [lateral, setLateral] = useState(() => { try { const v = localStorage.getItem("orbe_painel_lateral"); return v ? v === "1" : window.innerWidth > 900; } catch { return true; } });
+  const mudarLateral = (v) => { setLateral(v); try { localStorage.setItem("orbe_painel_lateral", v ? "1" : "0"); } catch { /* ignora */ } };
   const [semLado, setSemLado] = useState(false); // Estudos em modo leitura: esconde Agenda e To-do
 
   const avisar = useCallback((msg, ok = false) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 4500); }, []);
@@ -945,14 +948,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
+        {aberto && <button className="ghost lat-bt" onClick={() => mudarLateral(!lateral)} aria-label={lateral ? "Recolher módulos" : "Mostrar módulos"} aria-expanded={lateral} title={lateral ? "Recolher módulos" : "Mostrar módulos"}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9 4v16" stroke="currentColor" strokeWidth="1.8" />{lateral && <rect x="4" y="5" width="4.2" height="14" rx="1.5" fill="currentColor" opacity=".5" />}</svg>
+        </button>}
         <button className="ghost logobtn" onClick={() => setAberto(null)} aria-label="Início"><Logo /></button>
-        <nav className="chips" aria-label="Módulos">
-          {aberto && cards.map((m) => (
-            <button key={m.id} className={`ib ${aberto.id === m.id ? "on" : ""}`} style={{ color: cor(m.id) }} onClick={() => abrir(m)}>
-              <Ic k={m.id} size={18} /><span>{m.nome}</span>
-            </button>
-          ))}
-        </nav>
+        {aberto && <b className="top-nome">{aberto.nome}</b>}
         <span className="ver">v{APP_VERSION}{APP_CHANNEL ? ` ${APP_CHANNEL}` : ""}</span>
         <div className="me">
           <button className="av" onClick={() => setMenu((v) => !v)} aria-label="Conta" aria-expanded={menu}>
@@ -989,6 +989,16 @@ export default function App() {
           {cards.length > 0 && <p className="mu small" style={{ marginTop: 14 }}>{pendentes} tarefa{pendentes === 1 ? "" : "s"} pendente{pendentes === 1 ? "" : "s"} · abra um módulo para ver Agenda e To-do.</p>}
         </main>
       ) : (
+        <div className={`corpo ${lateral ? "" : "sem-lat"}`}>
+        {lateral && <nav className="lat" aria-label="Módulos">
+          {cards.map((m) => (
+            <button key={m.id} className={`lat-i ${aberto.id === m.id ? "on" : ""}`} aria-current={aberto.id === m.id ? "page" : undefined}
+              onClick={() => { abrir(m); if (window.innerWidth <= 900) mudarLateral(false); }}>
+              <span style={{ color: aberto.id === m.id ? undefined : cor(m.id) }}><Ic k={m.id} size={18} /></span>{m.nome}
+            </button>
+          ))}
+        </nav>}
+        {lateral && <div className="lat-fundo" onClick={() => mudarLateral(false)} aria-hidden="true" />}
         <main className="open">
           {aberto.id !== "gerencia" && <div className="seg" role="tablist">
             {[["mod", aberto.nome], ["agenda", "Agenda"], ["todo", "To-do"]].map(([k, t]) => (
@@ -1009,6 +1019,7 @@ export default function App() {
             <div className={`grow ${aba === "todo" ? "" : "hide-m"}`}><Todo tarefas={tarefas} acoes={acoes} /></div>
           </aside>}
         </main>
+        </div>
       )}
 
       {novidade && (

@@ -1,6 +1,14 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.8.0",
+    data: "16/12/2026",
+    itens: [
+      "Os módulos agora ficam numa barra lateral à esquerda, com o nome de cada um, e não somem mais no topo.",
+      "O botão ao lado do logo recolhe a barra e esconde os módulos (o painel lembra sua escolha).",
+    ],
+  },
+  {
     versao: "0.7.0",
     data: "16/12/2026",
     itens: [

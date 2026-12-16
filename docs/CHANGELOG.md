@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.8.0 beta — 16/12/2026
+- Botões de módulos do topo (cortavam com muitos módulos) viram barra lateral (visual opção 2, SaaS_Central/visual/topo/), com botão ao lado do logo para recolher/mostrar; escolha guardada em localStorage `orbe_painel_lateral`. No celular a barra começa recolhida e abre por cima (fecha ao escolher um módulo ou tocar fora). Nome do módulo aberto no topo.
+
 ## 0.7.0 beta — 16/12/2026
 - Login único com o FitFlow 1.6.0 (mesmo Supabase): o FitFlow embutido pede `orbe:pedir-sessao` por postMessage e o painel responde `orbe:sessao` com `{ access_token, expires_at }` (renovado se preciso). Só para origens em `APPS_LOGIN_UNICO` (hoje https://fitflow.orbehub.app); o refresh token nunca sai do painel. Sem SQL.
 
