@@ -3,7 +3,7 @@ export const NOVIDADES = [
   {
     versao: "0.11.1",
     data: "16/12/2026",
-    itens: ["Print dos pockets: nomes saem sem o símbolo do ícone (\"= Aluguel\" vira \"Aluguel\") e o total \"All Savings & Funds\", \"Borrowed\" e \"Personal loan\" não entram mais como pocket.", "Meta dos pockets automática: sem meta digitada, vale a soma das contas em € do mês daquele pocket (ex.: Aluguel = € 930)."],
+    itens: ["Print dos pockets: nomes saem sem o símbolo do ícone (\"= Aluguel\" vira \"Aluguel\") e o total \"All Savings & Funds\", \"Borrowed\" e \"Personal loan\" não entram mais como pocket.", "Meta dos pockets automática: sem meta digitada, vale a soma das contas em € do mês daquele pocket (ex.: Aluguel = € 930).", "Celular: apps abertos no painel (ex.: FitFlow) ocupam a tela até embaixo, sem aquele vão vazio."],
   },
   {
     versao: "0.11.0",
