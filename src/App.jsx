@@ -15,13 +15,14 @@ const P = {
   agenda: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   gerencia: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
   ias: "M12 3v3M8 6h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3zM9.5 11v1M14.5 11v1M9.5 15h5M2 11v3M22 11v3",
+  estudos: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21a2 2 0 0 1 2-2h13v2H6M8 7h7",
   outro: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   bell: "M6 9a6 6 0 0 1 12 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 0 0 4 0",
   ext: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   home: "M3 11l9-7 9 7M5 10v10h14V10",
 };
-const COR = { fitflow: "#bef264", etravel: "#7dd3fc", doses: "#f9a8d4", meuchef: "#fdba74", financeiro: "#6ee7b7", agenda: "#c4b5fd", gerencia: "#fde047", ias: "#67e8f9" };
+const COR = { fitflow: "#bef264", etravel: "#7dd3fc", doses: "#f9a8d4", meuchef: "#fdba74", financeiro: "#6ee7b7", agenda: "#c4b5fd", gerencia: "#fde047", ias: "#67e8f9", estudos: "#fca5a5" };
 const cor = (id) => COR[id] || "#94a3b8";
 const Ic = ({ k, size = 22 }) => (
   <svg className="ic" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={P[k] || P.outro} /></svg>
@@ -485,6 +486,67 @@ function IAs({ avisar }) {
   );
 }
 
+// Estudos: cada matéria é um card. Os cursos do Notion chegam pela função "estudos" (só para o master).
+function Estudos({ avisar, master }) {
+  const [mats, setMats] = useState(null);
+  const [novo, setNovo] = useState("");
+  const [sync, setSync] = useState(master ? "…" : null); // null = sem Notion | "…" | Date | "erro"
+  const ler = useCallback(() => api.db("estudos_materias?select=*&order=criado,titulo").then(setMats), []);
+  const sincronizar = useCallback(async (aviso) => {
+    setSync("…");
+    try { const r = await api.estudos(); setSync(r.notion ? new Date() : null); await ler(); if (aviso) avisar("Cursos sincronizados com o Notion.", true); }
+    catch (e) { setSync("erro"); avisar(e.message); }
+  }, [ler, avisar]);
+  useEffect(() => {
+    ler().catch((e) => { avisar(e.message); setMats([]); });
+    if (master) sincronizar(false);
+  }, [ler, master, sincronizar, avisar]);
+  const criar = async (e) => {
+    e.preventDefault();
+    const titulo = novo.trim();
+    if (!titulo) return;
+    try { const [r] = await api.db("estudos_materias", { method: "POST", body: { titulo }, prefer: "return=representation" }); setMats((xs) => [...(xs || []), r]); setNovo(""); }
+    catch (err) { avisar(err.message); }
+  };
+  const apagar = async (m) => {
+    if (!confirm(`Apagar a matéria "${m.titulo}"?`)) return;
+    try { await api.db(`estudos_materias?id=eq.${m.id}`, { method: "DELETE" }); setMats((xs) => xs.filter((x) => x.id !== m.id)); }
+    catch (err) { avisar(err.message); }
+  };
+  return (
+    <div>
+      <div className="esth">
+        <h2>Estudos</h2>
+        {sync !== null && (
+          <button className="sync small" onClick={() => sincronizar(true)} disabled={sync === "…"} title="Sincronizar agora">
+            <i className="dot" style={{ background: sync === "erro" ? "#f87171" : "var(--li)" }} />
+            {sync === "…" ? "Sincronizando com o Notion…" : sync === "erro" ? "Notion: falhou, tocar para tentar" : `Sincronizado com o Notion · ${hhmm(sync)}`}
+          </button>
+        )}
+      </div>
+      <form className="add" onSubmit={criar} style={{ margin: "14px 0" }}>
+        <input aria-label="Nome da matéria" placeholder="Nome da matéria" maxLength={200} value={novo} onChange={(e) => setNovo(e.target.value)} />
+        <button className="btn sm" disabled={!novo.trim()}>+ Criar matéria</button>
+      </form>
+      {mats === null ? <p className="mu small">Carregando…</p> : !mats.length ? <p className="mu small">Nenhuma matéria ainda.</p> : (
+        <div className="estg">
+          {mats.map((m) => (
+            <div className="estc" key={m.id}>
+              <span className="em" aria-hidden="true">{m.icone || "📘"}</span>
+              <b>{m.titulo}</b>
+              <div className="estf">
+                {m.notion_url
+                  ? <a className="nb" href={m.notion_url} target="_blank" rel="noopener noreferrer">Notion ↗</a>
+                  : <button className="ghost" onClick={() => apagar(m)} aria-label={`Apagar ${m.titulo}`}><Ic k="trash" size={16} /></button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ---------- app ---------- */
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined = carregando
@@ -617,6 +679,7 @@ export default function App() {
   const previa = (m) => {
     if (m.id === "agenda") return { txt: compHoje.length ? `Próximo às ${hhmm(compHoje[0].quando)}` : "Nada hoje", n: compHoje.length };
     if (m.id === "ias") return { txt: "Só você vê", n: null };
+    if (m.id === "estudos") return { txt: "Suas matérias e cursos", n: null };
     if (m.id === "gerencia") return { txt: "Liberar e bloquear módulos", n: "★" };
     return { txt: m.url ? (m.validade ? `Válido até ${br(m.validade)}` : "Acesso liberado") : "Em breve", n: null };
   };
@@ -678,6 +741,7 @@ export default function App() {
             {aberto.id === "agenda" ? <AgendaCompleta comp={comp} acoes={acoes} />
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
               : aberto.id === "ias" ? <IAs avisar={avisar} />
+              : aberto.id === "estudos" ? <Estudos avisar={avisar} master={master} />
               : <ModuloExterno m={aberto} />}
           </section>
           {aberto.id !== "gerencia" && <aside className="col">

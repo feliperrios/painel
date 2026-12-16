@@ -1,5 +1,9 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.3.0 beta — 16/12/2026
+- Módulo Estudos (visual opção 1, grade de cards): tabela `painel.estudos_materias` (RLS por dono + `tem_acesso('estudos')`), "+ Criar matéria" e apagar matérias criadas no painel. SQL `2026-12-16_v030_estudos.sql`.
+- Cursos do Notion: função `estudos` lê as subpáginas da página "Meus cursos" (ignora "Revisor" e o índice), grava/atualiza e remove os que saíram do Notion. Só o master sincroniza. Sincroniza ao abrir o módulo e ao tocar no aviso "Sincronizado com o Notion". Passo a passo: `docs/NOTION_ESTUDOS.md`.
+
 ## 0.2.0 beta — 16/12/2026
 - Google Agenda nos dois sentidos (agenda principal, de ontem até 1 ano): função `agenda` (Supabase Edge Function, OAuth próprio com refresh token guardado só no servidor em `painel.agenda_contas`), SQL `2026-12-16_v020_agenda_google.sql`.
 - Sincroniza ao abrir o painel, ao marcar compromisso e pelo botão "Sincronizar". Apagar um compromisso do Google apaga nos dois lados. Eventos de dia inteiro aparecem como "dia".
