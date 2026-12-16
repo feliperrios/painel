@@ -796,7 +796,9 @@ export default function App() {
   // Barra lateral de módulos: aberta ou recolhida (some de vez). Guardada no aparelho; no celular começa recolhida.
   const [lateral, setLateral] = useState(() => { try { const v = localStorage.getItem("orbe_painel_lateral"); return v ? v === "1" : window.innerWidth > 900; } catch { return true; } });
   const mudarLateral = (v) => { setLateral(v); try { localStorage.setItem("orbe_painel_lateral", v ? "1" : "0"); } catch { /* ignora */ } };
-  const [semLado, setSemLado] = useState(false); // Estudos em modo leitura: esconde Agenda e To-do
+  // Esconde a coluna Agenda/To-do (qualquer módulo, no computador). Guardado no aparelho.
+  const [semLado, setSemLadoBase] = useState(() => { try { return localStorage.getItem("orbe_painel_semlado") === "1"; } catch { return false; } });
+  const setSemLado = (f) => setSemLadoBase((v) => { const n = typeof f === "function" ? f(v) : f; try { localStorage.setItem("orbe_painel_semlado", n ? "1" : "0"); } catch { /* ignora */ } return n; });
 
   const avisar = useCallback((msg, ok = false) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 4500); }, []);
 
@@ -953,6 +955,10 @@ export default function App() {
         </button>}
         <button className="ghost logobtn" onClick={() => setAberto(null)} aria-label="Início"><Logo /></button>
         {aberto && <b className="top-nome">{aberto.nome}</b>}
+        {aberto && aberto.id !== "gerencia" && <button className="ghost lat-bt hide-m" style={{ marginLeft: "auto" }} onClick={() => setSemLado((v) => !v)} aria-pressed={semLado}
+          aria-label={semLado ? "Mostrar Agenda e To-do" : "Esconder Agenda e To-do"} title={semLado ? "Mostrar Agenda e To-do" : "Esconder Agenda e To-do"}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 4v16" stroke="currentColor" strokeWidth="1.8" />{!semLado && <rect x="15.8" y="5" width="4.2" height="14" rx="1.5" fill="currentColor" opacity=".5" />}</svg>
+        </button>}
         <span className="ver">v{APP_VERSION}{APP_CHANNEL ? ` ${APP_CHANNEL}` : ""}</span>
         <div className="me">
           <button className="av" onClick={() => setMenu((v) => !v)} aria-label="Conta" aria-expanded={menu}>
@@ -1014,7 +1020,7 @@ export default function App() {
                   render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "ias" ? <IAs avisar={avisar} /> : <ModuloExterno m={m} />} />
               : <ModuloExterno m={aberto} />}
           </section>
-          {aberto.id !== "gerencia" && <aside className={`col ${aberto.id === "estudos" && semLado ? "esconde-d" : ""}`}>
+          {aberto.id !== "gerencia" && <aside className={`col ${semLado ? "esconde-d" : ""}`}>
             <div className={aba === "agenda" ? "" : "hide-m"}><AgendaLado comp={comp} acoes={acoes} /></div>
             <div className={`grow ${aba === "todo" ? "" : "hide-m"}`}><Todo tarefas={tarefas} acoes={acoes} /></div>
           </aside>}

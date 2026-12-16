@@ -323,3 +323,4 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 .lat-i:hover { background: var(--s1); }
 .lat-i.on { background: var(--li); color: #0b0f14; font-weight: 600; }
 .lat-fundo { display: none; }
+.top .lat-bt[aria-pressed] + .ver { margin-left: 8px; }

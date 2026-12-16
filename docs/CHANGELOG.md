@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.8.1 beta — 16/12/2026
+- Botão no topo (direita) para esconder/mostrar a coluna Agenda/To-do em qualquer módulo, no computador; guardado em localStorage `orbe_painel_semlado`. O botão «/» do Estudos usa o mesmo estado.
+
 ## 0.8.0 beta — 16/12/2026
 - Botões de módulos do topo (cortavam com muitos módulos) viram barra lateral (visual opção 2, SaaS_Central/visual/topo/), com botão ao lado do logo para recolher/mostrar; escolha guardada em localStorage `orbe_painel_lateral`. No celular a barra começa recolhida e abre por cima (fecha ao escolher um módulo ou tocar fora). Nome do módulo aberto no topo.
 
