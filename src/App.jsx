@@ -548,6 +548,8 @@ function Blocos({ lista, ed }) {
 function Estudos({ avisar, master }) {
   const [mats, setMats] = useState(null);
   const [novo, setNovo] = useState("");
+  const [criando, setCriando] = useState(false); // caixa "Criar matéria" aberta
+  const [busca, setBusca] = useState("");
   const [sync, setSync] = useState(master ? "…" : null); // null = sem Notion | "…" | Date | "erro"
   const [sel, setSel] = useState(null);       // matéria escolhida na lista
   const [pilha, setPilha] = useState([]);     // páginas abertas (curso → subpáginas)
@@ -558,6 +560,8 @@ function Estudos({ avisar, master }) {
   const [salvando, setSalvando] = useState(false);
   const [salvoEm, setSalvoEm] = useState(null);
   const sujo = Object.keys(mud).length > 0 || fim.trim() !== "";
+  const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const visiveis = (mats || []).filter((m) => !busca.trim() || semAcento(m.titulo).includes(semAcento(busca.trim())));
 
   const ler = useCallback(() => api.db("estudos_materias?select=*&order=criado,titulo").then(setMats), []);
   const sincronizar = useCallback(async (aviso) => {
@@ -606,7 +610,7 @@ function Estudos({ avisar, master }) {
     e.preventDefault();
     const titulo = novo.trim();
     if (!titulo) return;
-    try { const [r] = await api.db("estudos_materias", { method: "POST", body: { titulo }, prefer: "return=representation" }); setMats((xs) => [...(xs || []), r]); setNovo(""); }
+    try { const [r] = await api.db("estudos_materias", { method: "POST", body: { titulo }, prefer: "return=representation" }); setMats((xs) => [...(xs || []), r]); setNovo(""); setCriando(false); setBusca(""); }
     catch (err) { avisar(err.message); }
   };
   const apagar = async (m) => {
@@ -627,19 +631,17 @@ function Estudos({ avisar, master }) {
             </button>
           )}
         </div>
-        {mats === null ? <p className="mu small">Carregando…</p> : !mats.length ? <p className="mu small">Nenhuma matéria ainda.</p> : (
+        <input className="filtro estf" type="search" aria-label="Procurar curso" placeholder="Procurar curso" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <button className="btn sm" onClick={() => setCriando(true)}>+ Criar matéria</button>
+        {mats === null ? <p className="mu small">Carregando…</p> : !mats.length ? <p className="mu small">Nenhuma matéria ainda.</p> : !visiveis.length ? <p className="mu small">Nenhum curso com "{busca}".</p> : (
           <nav className="estlista" aria-label="Matérias">
-            {mats.map((m) => (
+            {visiveis.map((m) => (
               <button key={m.id} className={sel?.id === m.id ? "on" : ""} aria-current={sel?.id === m.id} onClick={() => escolher(m)}>
                 <span aria-hidden="true">{m.icone || "📘"}</span><span className="grow">{m.titulo}</span>
               </button>
             ))}
           </nav>
         )}
-        <form className="add" onSubmit={criar}>
-          <input aria-label="Nome da matéria" placeholder="Nova matéria" maxLength={200} value={novo} onChange={(e) => setNovo(e.target.value)} />
-          <button className="btn sm" disabled={!novo.trim()} aria-label="Criar matéria">+</button>
-        </form>
       </div>
 
       <div className={`este ${sel ? "" : "hide-m"}`}>
@@ -681,6 +683,19 @@ function Estudos({ avisar, master }) {
           </>
         )}
       </div>
+
+      {criando && (
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="cm-t" onKeyDown={(e) => e.key === "Escape" && setCriando(false)}>
+          <form className="bn" onSubmit={criar}>
+            <h2 id="cm-t">Criar matéria</h2>
+            <input className="filtro" style={{ maxWidth: "none", margin: 0 }} autoFocus aria-label="Nome da matéria" placeholder="Nome da matéria" maxLength={200} value={novo} onChange={(e) => setNovo(e.target.value)} />
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="ghost" onClick={() => { setCriando(false); setNovo(""); }}>Cancelar</button>
+              <button className="btn sm" disabled={!novo.trim()}>Criar</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

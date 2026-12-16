@@ -7,6 +7,7 @@ export const NOVIDADES = [
       "Estudos: os cursos ficam numa lista à esquerda e abrem aqui mesmo, num editor à direita.",
       "Toque num texto para editar, marque as caixinhas e toque em \"Salvar no Notion\": a página original muda junto.",
       "Subpáginas abrem no mesmo editor. Tabelas e imagens aparecem só para leitura.",
+      "O campo do topo agora procura cursos; \"+ Criar matéria\" abre uma caixa para dar o nome.",
     ],
   },
   {

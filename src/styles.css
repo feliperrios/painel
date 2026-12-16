@@ -240,6 +240,7 @@ button { cursor: pointer; background: none; border: 0; }
 .esth { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .esth h2 { flex: 1; }
 .sync { color: var(--mu); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.filtro.estf { margin: 0; max-width: none; }
 .estlista { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 .estlista button { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 8px 10px; border-radius: 10px; font-size: 14px; }
 .estlista button:hover { background: var(--s2); }
