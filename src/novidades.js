@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.4.1",
+    data: "16/12/2026",
+    itens: ["Estudos: botões « e » no topo do editor escondem a lista de cursos (esquerda) e a Agenda/To-do (direita) para ler sem distração."],
+  },
+  {
     versao: "0.4.0",
     data: "16/12/2026",
     itens: [

@@ -250,7 +250,7 @@ button { cursor: pointer; background: none; border: 0; }
 .trilha { min-width: 0; }
 .lnk { color: var(--mu); text-decoration: underline; padding: 0; }
 .show-m { display: none; }
-.estdoc { max-width: 760px; }
+.estdoc { max-width: 760px; width: 100%; margin: 0 auto; }
 .estdoc h1 { font-size: 28px; margin: 4px 0 14px; }
 .estic { font-size: 40px; }
 .blks { display: flex; flex-direction: column; gap: 4px; }
@@ -289,3 +289,4 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
   .estbar .btn { margin-left: auto; }
   .cols { flex-direction: column; }
 }
+@media (min-width: 901px) { .esconde-d { display: none !important; } .este:first-child, .esconde-d + .este { border-left: 0; padding-left: 0; } }
