@@ -54,16 +54,43 @@ function Seletor({ rotulo, categorias, lista, onEscolher, onNova, onApagar, toda
   );
 }
 
+// Conferência em andamento fica guardada neste aparelho (gastos sem categoria). Os categorizados vão direto para o banco.
+const chaveRascunho = (api) => `orbe_fin_rascunho_${api.usuario()?.id || ""}`;
+export const lerRascunho = (api) => { try { return JSON.parse(localStorage.getItem(chaveRascunho(api)) || "null"); } catch { return null; } };
+const pendente = (g) => !g.salvo && g.categoria !== IGNORAR;
+const chaveFinal = (g) => (g.print ? `print|${g.data}|${Number(g.valor)}|${String(g.descricao).trim()}`.slice(0, 300) : g.chave);
+const linhaBanco = (g, categoria) => ({ data: g.data, descricao: String(g.descricao).trim(), valor: Number(g.valor), moeda: g.moeda, categoria, chave: chaveFinal(g) });
+
 function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
-  const [itens, setItens] = useState(null);   // linhas do CSV ainda não registradas
-  const [info, setInfo] = useState("");
+  const rasc = lerRascunho(api);
+  const [itens, setItens] = useState(rasc?.itens || null); // linhas do extrato nesta conferência
+  const [info, setInfo] = useState(rasc?.info || "");
   const [sel, setSel] = useState(new Set());   // índices marcados
   const [salvando, setSalvando] = useState(false);
-  const categorias = [...new Set([...cats, IGNORAR])];
-
   const [lendo, setLendo] = useState("");      // progresso da leitura dos prints
+  const categorias = [...new Set([...cats, IGNORAR])];
+  const invalido = (g) => !/^\d{4}-\d{2}-\d{2}$/.test(g.data) || !String(g.descricao).trim() || !Number.isFinite(Number(g.valor));
 
-  // Junta linhas lidas (CSV ou print) à lista: tira as já registradas e aplica as regras por remetente.
+  // Guarda a conferência neste aparelho a cada mudança (some quando não sobra nada pendente).
+  useEffect(() => {
+    try {
+      if (itens?.some(pendente)) localStorage.setItem(chaveRascunho(api), JSON.stringify({ itens, info }));
+      else localStorage.removeItem(chaveRascunho(api));
+    } catch { /* sem armazenamento */ }
+  }, [itens, info, api]);
+
+  // Grava no banco já com a categoria (e a regra do remetente). "Ignorar" tira do banco se já estava lá.
+  const gravar = async (lista, c) => {
+    if (c === IGNORAR) {
+      for (const g of lista.filter((x) => x.salvo)) await api.db(`gastos?chave=eq.${encodeURIComponent(chaveFinal(g))}`, { ...S, method: "DELETE" });
+    } else {
+      await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: lista.map((g) => linhaBanco(g, c)) });
+    }
+    const regras = [...new Set(lista.map((g) => g.remetente))].map((remetente) => ({ remetente, categoria: c }));
+    await api.db("regras?on_conflict=user_id,remetente", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: regras });
+  };
+
+  // Junta linhas lidas (CSV ou print): tira as já registradas, aplica as regras e já salva as que têm categoria.
   const receber = async (lidos, nota) => {
     if (!lidos.length) throw new Error("Nenhum gasto encontrado.");
     const datas = lidos.map((g) => g.data).sort();
@@ -74,10 +101,17 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
     const chaves = new Set([...ja.map((x) => x.chave), ...(itens || []).map((g) => g.chave)]);
     const mesmoValor = new Set(ja.map((x) => `${x.data}|${Number(x.valor)}`));
     const regra = Object.fromEntries(regras.map((r) => [r.remetente, r.categoria]));
-    const novos = lidos.filter((g) => !chaves.has(g.chave)).map((g) => {
+    let novos = lidos.filter((g) => !chaves.has(g.chave)).map((g) => {
       const auto = regra[g.remetente] || (g.valor > 0 ? "Entrada" : "");
-      return { ...g, categoria: auto, auto: !!auto, talvez: g.print && mesmoValor.has(`${g.data}|${g.valor}`) };
+      return { ...g, categoria: auto, auto: !!auto, salvo: false, talvez: g.print && mesmoValor.has(`${g.data}|${g.valor}`) };
     });
+    const auto = novos.filter((g) => g.categoria && g.categoria !== IGNORAR && !g.print);
+    if (auto.length) {
+      try {
+        await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=ignore-duplicates", body: auto.map((g) => linhaBanco(g, g.categoria)) });
+        novos = novos.map((g) => (auto.includes(g) ? { ...g, salvo: true } : g));
+      } catch (err) { avisar(`Os automáticos não foram salvos: ${err.message}`); }
+    }
     setItens((xs) => [...(xs || []), ...novos]);
     setInfo((t) => [t, `${nota} · ${novos.length} novos${lidos.length - novos.length ? ` · ${lidos.length - novos.length} já importados` : ""}`].filter(Boolean).join(" | "));
   };
@@ -116,70 +150,87 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
     if (campo === "descricao") n.remetente = remetenteDe(v || " ");
     return n;
   }));
-  const tirar = (i) => { setItens((xs) => xs.filter((_, j) => j !== i)); setSel(new Set()); };
-
-  const marcar = (i) => setSel((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
-  const aplicar = (c) => {
-    if (!sel.size) return avisar("Marque um ou mais gastos na lista primeiro.");
-    setItens((xs) => xs.map((g, i) => (sel.has(i) ? { ...g, categoria: c, auto: false } : g)));
+  const tirar = async (i) => {
+    const g = itens[i];
+    if (g.salvo) {
+      if (!confirm(`"${g.descricao}" já está salvo nos gastos. Apagar de lá também?`)) return;
+      try { await api.db(`gastos?chave=eq.${encodeURIComponent(chaveFinal(g))}`, { ...S, method: "DELETE" }); }
+      catch (err) { return avisar(err.message); }
+    }
+    setItens((xs) => xs.filter((_, j) => j !== i));
     setSel(new Set());
   };
 
-  const falta = (itens || []).filter((g) => !g.categoria).length;
-  const invalido = (g) => !/^\d{4}-\d{2}-\d{2}$/.test(g.data) || !String(g.descricao).trim() || !Number.isFinite(Number(g.valor));
-
-  const registrar = async () => {
-    if (itens.some(invalido)) return avisar("Confira data, descrição e valor dos gastos marcados em vermelho.");
-    const entram = itens.filter((g) => g.categoria !== IGNORAR);
+  const marcar = (i) => setSel((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
+  const aplicar = async (c) => {
+    if (!sel.size) return avisar("Marque um ou mais gastos na lista primeiro.");
+    // Os outros sem categoria do mesmo remetente vão junto (a regra já vale para eles).
+    const rems = new Set([...sel].map((i) => itens[i].remetente));
+    const alvo = new Set([...sel, ...itens.map((g, i) => (!g.categoria && !g.salvo && rems.has(g.remetente) ? i : -1)).filter((i) => i >= 0)]);
+    const lista = [...alvo].map((i) => itens[i]);
+    if (lista.some(invalido)) return avisar("Confira data, descrição e valor dos gastos marcados em vermelho.");
     setSalvando(true);
     try {
-      if (entram.length) await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=ignore-duplicates",
-        body: entram.map(({ data, descricao, valor, moeda, categoria, chave, print }) => ({ data, descricao: descricao.trim(), valor: Number(valor), moeda, categoria, chave: print ? `print|${data}|${Number(valor)}|${descricao.trim()}`.slice(0, 300) : chave })) });
-      const regras = Object.values(Object.fromEntries(itens.map((g) => [g.remetente, { remetente: g.remetente, categoria: g.categoria }])));
-      await api.db("regras?on_conflict=user_id,remetente", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: regras });
-      avisar(`${entram.length} gasto${entram.length === 1 ? "" : "s"} registrado${entram.length === 1 ? "" : "s"}.`, true);
-      fechar(true);
-    } catch (err) { avisar(err.message); }
+      await gravar(lista, c);
+      setItens((xs) => xs.map((g, i) => (alvo.has(i) ? { ...g, categoria: c, auto: false, salvo: c !== IGNORAR, chave: chaveFinal(g), print: g.print && c === IGNORAR } : g)));
+      setSel(new Set());
+    } catch (err) { avisar(`Não salvou: ${err.message}`); }
     finally { setSalvando(false); }
+  };
+
+  const total = (itens || []).length;
+  const salvos = (itens || []).filter((g) => g.salvo).length;
+  const falta = (itens || []).filter(pendente).length;
+  const concluir = () => {
+    if (falta && !confirm(`${falta} gasto${falta === 1 ? "" : "s"} ainda sem categoria ficam guardados neste aparelho para você continuar depois. Sair?`)) return;
+    fechar(true);
   };
 
   return (
     <div className="fin">
-      <div className="fin-h">
-        <h2>Conferir extrato</h2>
-        {info && <span className="tag small">{info}</span>}
-        <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
-          <button className="ghost" onClick={() => fechar(false)}>Cancelar</button>
-          {itens?.length > 0 && <button className="btn sm" disabled={salvando || falta > 0} onClick={registrar}
-            title={falta ? "Escolha a categoria de todos os gastos" : ""}>{salvando ? "Registrando…" : falta ? `Faltam ${falta}` : `Registrar ${itens.length}`}</button>}
+      <div className="gas-topo">
+        <div className="fin-h">
+          <h2>Conferir extrato</h2>
+          {info && <span className="tag small gas-info" title={info}>{info}</span>}
+          <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
+            {total > 0 && <span className="small mu" role="status">{salvando ? "Salvando…" : `${salvos} de ${total} salvos${falta ? ` · ${falta} sem categoria` : ""}`}</span>}
+            <button className="btn sm" onClick={concluir}>{total ? "Concluir" : "Voltar"}</button>
+          </div>
         </div>
-      </div>
-      <div className="gas-ups">
-        <label className="gas-up">
-          <b>CSV do extrato (Revolut)</b>
-          <span className="mu small">No app: conta › Extrato › Excel/CSV, escolha o período. Mais confiável.</span>
-          <input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} />
-        </label>
-        <label className="gas-up">
-          <b>Prints da tela</b>
-          <span className="mu small">{lendo || "Escolha um ou mais prints da lista de gastos. A leitura é feita aqui no aparelho e pode errar: confira os valores."}</span>
-          <input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} />
-        </label>
+        {itens?.length ? (
+          <div className="gas-sel">
+            <label className="sel-bt gas-mais">+ CSV<input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} /></label>
+            <label className="sel-bt gas-mais">+ Prints<input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} /></label>
+            {lendo && <span className="small mu">{lendo}</span>}
+            <Seletor rotulo={sel.size ? `Categoria para ${sel.size} marcado${sel.size === 1 ? "" : "s"}` : "Escolher categoria"} categorias={categorias} lista={itens}
+              onEscolher={aplicar} onNova={async () => { const n = await nova(); if (n) aplicar(n); }} onApagar={apagarCat} />
+            <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (pendente(g) && !g.categoria ? i : -1)).filter((i) => i >= 0)))}>Marcar sem categoria</button>
+            {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>Limpar</button>}
+          </div>
+        ) : (
+          <div className="gas-ups">
+            <label className="gas-up">
+              <b>CSV do extrato (Revolut)</b>
+              <span className="mu small">No app: conta › Extrato › Excel/CSV, escolha o período. Mais confiável.</span>
+              <input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} />
+            </label>
+            <label className="gas-up">
+              <b>Prints da tela</b>
+              <span className="mu small">{lendo || "Escolha um ou mais prints da lista de gastos. A leitura é feita aqui no aparelho e pode errar: confira os valores."}</span>
+              <input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} />
+            </label>
+          </div>
+        )}
       </div>
       {itens === null ? null : !itens.length ? <p className="mu">Tudo isso já estava registrado.</p> : (
-        <div className="gas-imp">
-          <div className="fin-tab gas-lista">
-            <div className="gas-sel small mu">
-              <Seletor rotulo={sel.size ? `Categoria para ${sel.size} marcado${sel.size === 1 ? "" : "s"}` : "Escolher categoria"} categorias={categorias} lista={itens}
-                onEscolher={aplicar} onNova={async () => { const n = await nova(); if (n) aplicar(n); }} onApagar={apagarCat} />
-              <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (!g.categoria ? i : -1)).filter((i) => i >= 0)))}>Marcar sem categoria</button>
-              {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>Limpar</button>}
-            </div>
-            <table><tbody>
-              {itens.map((g, i) => (
+        <div className="fin-tab gas-lista">
+          <table><tbody>
+            {itens.map((g, i) => {
+              const editavel = g.print && !g.salvo;
+              return (
                 <tr key={g.chave} className={sel.has(i) ? "sel" : ""} onClick={() => marcar(i)}>
                   <td><input type="checkbox" checked={sel.has(i)} onChange={() => marcar(i)} onClick={(e) => e.stopPropagation()} aria-label={`Marcar ${g.descricao}`} /></td>
-                  {g.print ? (
+                  {editavel ? (
                     <>
                       <td onClick={(e) => e.stopPropagation()}><input className={`gas-in ${invalido(g) ? "ruim" : ""}`} type="date" value={g.data} onChange={(e) => editar(i, "data", e.target.value)} aria-label="Data" /></td>
                       <td onClick={(e) => e.stopPropagation()}><input className="gas-in" value={g.descricao} maxLength={200} onChange={(e) => editar(i, "descricao", e.target.value)} aria-label="Descrição" />{g.talvez && <span className="tag small" style={{ color: "#fde047" }}> talvez já registrado</span>}</td>
@@ -190,16 +241,16 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
                       <td><b>{g.descricao}</b></td>
                     </>
                   )}
-                  <td>{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? "Pela regra do remetente" : ""}>{g.categoria}{g.auto ? " · regra" : ""}</span> : <span className="mu small">sem categoria</span>}</td>
-                  {g.print ? (
+                  <td>{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? "Pela regra do remetente" : ""}>{g.categoria}{g.auto ? " · regra" : ""}{g.salvo ? " ✓" : ""}</span> : <span className="mu small">sem categoria</span>}</td>
+                  {editavel ? (
                     <td className="num-c" onClick={(e) => e.stopPropagation()}><input className="gas-in num" inputMode="decimal" defaultValue={String(g.valor).replace(".", ",")}
                       onBlur={(e) => editar(i, "valor", numeroDe(e.target.value.trim().replace(/^[+\-−–]\s*/, "")) * (e.target.value.trim().startsWith("-") ? -1 : 1))} aria-label="Valor (negativo = gasto)" /></td>
                   ) : <td className="num-c" style={g.valor > 0 ? { color: "#6ee7b7" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>}
                   <td><button className="ghost" onClick={(e) => { e.stopPropagation(); tirar(i); }} aria-label={`Tirar ${g.descricao} da lista`} title="Tirar da lista">×</button></td>
                 </tr>
-              ))}
-            </tbody></table>
-          </div>
+              );
+            })}
+          </tbody></table>
         </div>
       )}
     </div>
@@ -280,7 +331,8 @@ export default function Gastos({ api, avisar }) {
     } catch (e) { avisar(e.message); }
   };
 
-  if (importando) return <Importar api={api} avisar={avisar} cats={cats} nova={nova} apagarCat={apagarCat} fechar={(ok) => { setImportando(false); if (ok) ler().catch((e) => avisar(e.message)); }} />;
+  const rascN = (lerRascunho(api)?.itens || []).filter(pendente).length;
+  if (importando) return <Importar api={api} avisar={avisar} cats={cats} nova={nova} apagarCat={apagarCat} fechar={() => { setImportando(false); ler().catch((e) => avisar(e.message)); }} />;
   const vis = filtro ? (gastos || []).filter((g) => g.categoria === filtro) : gastos || [];
 
   return (
@@ -294,7 +346,7 @@ export default function Gastos({ api, avisar }) {
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
           <button className="btn sm" style={{ background: "var(--s2)", color: "var(--tx)" }} onClick={() => setExp(exp ? null : { de: `${mes}-01`, ate: new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).toLocaleDateString("sv-SE") })}>Exportar período</button>
-          <button className="btn sm" onClick={() => setImportando(true)}>Importar</button>
+          <button className="btn sm" onClick={() => setImportando(true)}>{rascN ? `Continuar conferência (${rascN})` : "Importar"}</button>
         </div>
       </div>
       {exp && (

@@ -379,3 +379,8 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 .sel-op:hover { background: var(--s2); }
 .sel-nova { display: block; width: 100%; text-align: left; padding: 10px 12px; border-top: 1px solid var(--bd); background: var(--s1); color: var(--li); font-weight: 600; font-size: 14px; }
 .gas-imp { grid-template-columns: 1fr; }
+.gas-topo { position: sticky; top: -22px; z-index: 10; background: var(--s1); margin: -22px -22px 0; padding: 22px 22px 12px; border-bottom: 1px solid var(--bd); display: flex; flex-direction: column; gap: 12px; }
+.gas-info { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gas-mais { position: relative; overflow: hidden; cursor: pointer; }
+.gas-mais input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.gas-topo .gas-sel { padding: 0; }

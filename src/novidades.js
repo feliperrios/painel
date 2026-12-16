@@ -1,6 +1,16 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.10.2",
+    data: "16/12/2026",
+    itens: [
+      "Conferir extrato: o topo (título, botões e categoria) fica fixo enquanto você rola a lista.",
+      "Cada categorização é salva na hora. Os que já têm regra são salvos assim que o arquivo é lido.",
+      "Os que ficarem sem categoria esperam no aparelho: o botão vira \"Continuar conferência\".",
+      "Ao categorizar um gasto, os outros sem categoria do mesmo remetente vão junto.",
+    ],
+  },
+  {
     versao: "0.10.1",
     data: "16/12/2026",
     itens: [
