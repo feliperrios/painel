@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.4.1 beta — 16/12/2026
+- Estudos (computador): botão « / » à esquerda da barra do editor recolhe a lista de cursos; à direita recolhe Agenda e To-do (estado não é salvo; no celular já são abas).
+
 ## 0.4.0 beta — 16/12/2026
 - Estudos visual opção 3 (lista + editor): cursos à esquerda, conteúdo da página do Notion à direita, com trilha para subpáginas.
 - Função `estudos` ganhou `ler` (blocos até 3 níveis: texto rico, listas, to-do, callout, toggle, citação, tabela, colunas, código, imagem, subpáginas) e `salvar` (PATCH do rich_text/checked dos blocos alterados + parágrafos novos no fim). Bloco editado volta como texto simples (perde negrito/links daquele bloco). Também aceita NOTION_PAGINA como link/id com hífens e mostra a mensagem de erro do Notion.

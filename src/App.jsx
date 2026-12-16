@@ -247,6 +247,7 @@ function Gerencia({ modulos, avisar, recarregarModulos }) {
   const [contas, setContas] = useState([]);
   const [log, setLog] = useState([]);
   const [busca, setBusca] = useState("");
+  const [semLista, setSemLista] = useState(false); // modo leitura: esconde a lista de cursos
   const [sel, setSel] = useState(null); // e-mail | "#catalogo" | null
   const [extra, setExtra] = useState([]); // e-mails novos ainda sem acesso
 
@@ -545,11 +546,12 @@ function Blocos({ lista, ed }) {
   return <div className="blks">{lista.map((b) => { n = b.tipo === "numbered_list_item" ? n + 1 : 0; return <Bloco key={b.id} b={b} n={n} ed={ed} />; })}</div>;
 }
 
-function Estudos({ avisar, master }) {
+function Estudos({ avisar, master, semLado, setSemLado }) {
   const [mats, setMats] = useState(null);
   const [novo, setNovo] = useState("");
   const [criando, setCriando] = useState(false); // caixa "Criar matéria" aberta
   const [busca, setBusca] = useState("");
+  const [semLista, setSemLista] = useState(false); // modo leitura: esconde a lista de cursos
   const [sync, setSync] = useState(master ? "…" : null); // null = sem Notion | "…" | Date | "erro"
   const [sel, setSel] = useState(null);       // matéria escolhida na lista
   const [pilha, setPilha] = useState([]);     // páginas abertas (curso → subpáginas)
@@ -621,7 +623,7 @@ function Estudos({ avisar, master }) {
 
   return (
     <div className="est">
-      <div className={`estl ${sel ? "hide-m" : ""}`}>
+      <div className={`estl ${sel ? "hide-m" : ""} ${semLista ? "esconde-d" : ""}`}>
         <div className="esth">
           <h2>Estudos</h2>
           {sync !== null && (
@@ -648,6 +650,7 @@ function Estudos({ avisar, master }) {
         {!sel ? <p className="mu" style={{ margin: "auto" }}>Escolha um curso na lista.</p> : (
           <>
             <div className="estbar">
+              <button className="ghost hide-m" onClick={() => setSemLista((v) => !v)} aria-label={semLista ? "Mostrar a lista de cursos" : "Esconder a lista de cursos"} title={semLista ? "Mostrar cursos" : "Esconder cursos"}>{semLista ? "»" : "«"}</button>
               <button className="ghost small show-m" onClick={fechar}>← Cursos</button>
               <div className="trilha small mu grow">
                 {pilha.map((p, i) => (
@@ -661,6 +664,7 @@ function Estudos({ avisar, master }) {
                   <button className="btn sm" onClick={salvar} disabled={!sujo || salvando}>{salvando ? "Salvando…" : "Salvar no Notion"}</button>
                 </>
               )}
+              <button className="ghost hide-m" onClick={() => setSemLado((v) => !v)} aria-label={semLado ? "Mostrar Agenda e To-do" : "Esconder Agenda e To-do"} title={semLado ? "Mostrar Agenda e To-do" : "Esconder Agenda e To-do"}>{semLado ? "«" : "»"}</button>
             </div>
             {!sel.notion_id ? (
               <div className="estdoc">
@@ -717,6 +721,7 @@ export default function App() {
   const [erroCarga, setErroCarga] = useState("");
   const [google, setGoogle] = useState(null); // null = verificando | false | true
   const [sincronizando, setSincronizando] = useState(false);
+  const [semLado, setSemLado] = useState(false); // Estudos em modo leitura: esconde Agenda e To-do
 
   const avisar = useCallback((msg, ok = false) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 4500); }, []);
 
@@ -894,10 +899,10 @@ export default function App() {
             {aberto.id === "agenda" ? <AgendaCompleta comp={comp} acoes={acoes} />
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
               : aberto.id === "ias" ? <IAs avisar={avisar} />
-              : aberto.id === "estudos" ? <Estudos avisar={avisar} master={master} />
+              : aberto.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={semLado} setSemLado={setSemLado} />
               : <ModuloExterno m={aberto} />}
           </section>
-          {aberto.id !== "gerencia" && <aside className="col">
+          {aberto.id !== "gerencia" && <aside className={`col ${aberto.id === "estudos" && semLado ? "esconde-d" : ""}`}>
             <div className={aba === "agenda" ? "" : "hide-m"}><AgendaLado comp={comp} acoes={acoes} /></div>
             <div className={`grow ${aba === "todo" ? "" : "hide-m"}`}><Todo tarefas={tarefas} acoes={acoes} /></div>
           </aside>}
