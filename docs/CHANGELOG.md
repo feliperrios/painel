@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.13.1 beta — 17/12/2026
+- `.gas-in.num` com fonte 16px (herdava `.num` 30px dos cards no celular; 16px evita zoom do iOS). Print dos pockets: nome + etiqueta "novo" na mesma linha (`.res-nome`), checkbox lima. Vale também para valores em Gastos e metas.
+
 ## 0.13.0 beta — 17/12/2026
 - Topo: link para https://orbehub.app (nova aba, globo + texto; no celular só o globo). Sem SQL.
 

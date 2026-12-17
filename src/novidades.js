@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.13.1",
+    data: "17/12/2026",
+    itens: ["Conferência do print dos pockets mais compacta no celular: valor em tamanho normal e a etiqueta \"novo\" ao lado do nome."],
+  },
+  {
     versao: "0.13.0",
     data: "17/12/2026",
     itens: ["Novo botão no topo (globo + orbehub.app) abre o site da Orbe numa aba nova."],

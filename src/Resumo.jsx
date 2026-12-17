@@ -92,8 +92,8 @@ function PrintPockets({ api, avisar, pockets, fechar }) {
           {lidos.map((p, i) => (
             <tr key={i}>
               <td><input type="checkbox" checked={p.usar} onChange={() => mudar(i, { usar: !p.usar })} aria-label={`Salvar ${p.nome}`} /></td>
-              <td><input className="gas-in" value={p.nome} maxLength={60} onChange={(e) => mudar(i, { nome: e.target.value })} aria-label="Nome do pocket" />
-                {!conhecidos.has(p.nome.trim().toLowerCase()) && <span className="tag small" style={{ color: "#fde047" }}> novo</span>}</td>
+              <td><div className="res-nome"><input className="gas-in" value={p.nome} maxLength={60} onChange={(e) => mudar(i, { nome: e.target.value })} aria-label="Nome do pocket" />
+                {!conhecidos.has(p.nome.trim().toLowerCase()) && <span className="tag">novo</span>}</div></td>
               <td className="num-c"><input className={`gas-in num ${Number.isFinite(valorDe(p.texto)) ? "" : "ruim"}`} inputMode="decimal" value={p.texto} onChange={(e) => mudar(i, { texto: e.target.value })} aria-label="Saldo em €" /></td>
             </tr>
           ))}
