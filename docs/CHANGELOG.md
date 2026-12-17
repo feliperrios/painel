@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.11.2 beta — 17/12/2026
+- Celular: `.bn.main.app` com `flex: none` (o `flex: 1` de `.open .main` em coluna de altura auto ignorava o height e travava em min-height 480px). Volta para 100dvh - 190px. Vale para todo módulo em iframe.
+
 ## 0.11.1 beta — 16/12/2026
 - lerPockets: tira caracteres que não são letra no início do nome (ícone lido como "=" ou "0]") e ignora All Savings & Funds, Borrowed e Personal loan. Limpeza dos pockets já salvos: SaaS_Financeiro/sql/2026-12-16_limpar_pockets.sql.
 - Resumo: meta do pocket = meta manual ou, se vazia, soma das contas EUR do mês com categoria igual ao nome do pocket (contas em R$ ficam fora).

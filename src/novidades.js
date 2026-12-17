@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.11.2",
+    data: "17/12/2026",
+    itens: ["Celular: todos os apps abertos no painel (FitFlow, Doses, E-Travel...) agora ocupam a tela até embaixo."],
+  },
+  {
     versao: "0.11.1",
     data: "16/12/2026",
     itens: ["Print dos pockets: nomes saem sem o símbolo do ícone (\"= Aluguel\" vira \"Aluguel\") e o total \"All Savings & Funds\", \"Borrowed\" e \"Personal loan\" não entram mais como pocket.", "Meta dos pockets automática: sem meta digitada, vale a soma das contas em € do mês daquele pocket (ex.: Aluguel = € 930).", "Celular: apps abertos no painel (ex.: FitFlow) ocupam a tela até embaixo, sem aquele vão vazio."],
