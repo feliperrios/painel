@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.13.0 beta — 17/12/2026
+- Topo: link para https://orbehub.app (nova aba, globo + texto; no celular só o globo). Sem SQL.
+
 ## 0.12.1 beta — 17/12/2026
 - Felipe cancelou a Mesa das IAs "por hora": IAs volta a ser só Registros (src/IAs.jsx); Agenda/To-do voltam na tela de IAs; CSS da mesa removido. Mantidos no repo para voltar depois: SQL v080 (tabelas ia_mesas, ia_conversas, ia_mensagens, ia_limites, dados intactos), supabase/functions/ias e docs/IAS_MESA.md. Sem SQL.
 
