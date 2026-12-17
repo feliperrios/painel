@@ -991,7 +991,7 @@ export default function App() {
                   render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "financeiro" ? <Financeiro api={api} avisar={avisar} /> : m.id === "ias" ? <IAs api={api} avisar={avisar} /> : <ModuloExterno m={m} />} />
               : <ModuloExterno m={aberto} />}
           </section>
-          {aberto.id !== "gerencia" && <aside className={`col ${semLado || aberto.id === "ias" ? "esconde-d" : ""}`}>
+          {aberto.id !== "gerencia" && <aside className={`col ${semLado ? "esconde-d" : ""}`}>
             <div className={aba === "agenda" ? "" : "hide-m"}><AgendaLado comp={comp} acoes={acoes} /></div>
             <div className={`grow ${aba === "todo" ? "" : "hide-m"}`}><Todo tarefas={tarefas} acoes={acoes} /></div>
           </aside>}

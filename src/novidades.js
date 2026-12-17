@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.12.1",
+    data: "17/12/2026",
+    itens: ["IAs voltou a mostrar só os Registros. A Mesa das IAs saiu por enquanto (nada foi apagado)."],
+  },
+  {
     versao: "0.12.0",
     data: "17/12/2026",
     itens: [
