@@ -930,6 +930,10 @@ export default function App() {
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 4v16" stroke="currentColor" strokeWidth="1.8" />{!semLado && <rect x="15.8" y="5" width="4.2" height="14" rx="1.5" fill="currentColor" opacity=".5" />}</svg>
         </button>}
         <span className="ver">v{APP_VERSION}{APP_CHANNEL ? ` ${APP_CHANNEL}` : ""}</span>
+        <a className="ghost site-bt" href="https://orbehub.app" target="_blank" rel="noopener noreferrer" title="Abrir o site da Orbe (nova aba)" aria-label="Abrir o site da Orbe (nova aba)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></svg>
+          <span className="hide-m">orbehub.app</span>
+        </a>
         <div className="me">
           <button className="av" onClick={() => setMenu((v) => !v)} aria-label="Conta" aria-expanded={menu}>
             {user.avatar ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" /> : iniciais}
