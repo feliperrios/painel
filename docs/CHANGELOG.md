@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.14.1 beta — 17/12/2026
+- Auditoria 17/12: `vercel.json` com cabeçalhos (CSP `frame-ancestors 'none'`, X-Frame-Options DENY, nosniff, Referrer-Policy) — ninguém embute o Painel; o Painel continua embutindo os apps. `package.json` alinhado com version.js.
+- SQL `2026-12-17_v090_auditoria.sql` (banco Orbe Hub): search_path fixo em `et_member_guard`; 11 índices em chaves estrangeiras; 12 políticas RLS com `(select auth.uid())`/`(select auth.jwt())` (mesma regra, avaliada 1x por consulta); políticas do bucket `fitflow` exigem `painel.tem_acesso('fitflow')`; pg_cron + job diário `medicamentos_auditoria_12m` (Doses, retenção 12 meses).
+- Função `ias` deve ser apagada no Supabase (Mesa cancelada); código fica em supabase/functions/ias para voltar.
+
 ## 0.14.0 beta — 17/12/2026
 - PT/EN em todos os módulos internos (Início, Agenda, To-do, Gerência, IAs, Estudos, Financeiro, Tela cheia, login, erros do servidor). `src/i18n.js` (`t("texto em PT", ...valores)`, mesmo esquema do FitFlow) + `src/i18n_en.js` (chave = texto em português; o que faltar fica em PT). Idioma: escolha salva em localStorage `orbe_painel_lang`; sem escolha, segue o navegador (pt → PT, outro → EN). Trocar recarrega a página. Datas seguem o idioma; valores em dinheiro continuam no formato 930,00 (é o formato que os campos aceitam). Nomes/descrições dos módulos e categorias padrão do Financeiro traduzidos só na tela (o banco segue em PT).
 - Modo claro/escuro: visual opção 5 "papel" (SaaS_Central/visual/tema/): creme #f7f5ef, texto #1c1a16, destaque preto com lima. Botões PT|EN + lua/sol no topo (no celular estreito a versão sai do topo e fica no menu da conta). Tema salvo em localStorage `orbe_painel_tema` (padrão escuro), via `data-tema` no `<html>` e variáveis CSS (--s0/--s3/--bd2/--on-li/--hv/--ok/--bad/--warn). Cores dos módulos têm tons escuros no claro (COR_CLARO).

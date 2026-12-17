@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.14.1",
+    data: "17/12/2026",
+    itens: ["Ajustes de segurança e desempenho depois da auditoria (nada muda no uso)."],
+  },
+  {
     versao: "0.14.0",
     data: "17/12/2026",
     itens: ["Painel em português e inglês: toque em PT ou EN no topo. Sem escolha, segue o idioma do navegador.", "Modo claro (creme, com destaque preto e lima): toque na lua/sol no topo. A escolha fica guardada neste aparelho."],
