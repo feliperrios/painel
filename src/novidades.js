@@ -1,9 +1,28 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
-    versao: "0.11.3",
+    versao: "0.13.1",
     data: "17/12/2026",
     itens: ["Conferência do print dos pockets mais compacta no celular: valor em tamanho normal e a etiqueta \"novo\" ao lado do nome."],
+  },
+  {
+    versao: "0.13.0",
+    data: "17/12/2026",
+    itens: ["Novo botão no topo (globo + orbehub.app) abre o site da Orbe numa aba nova."],
+  },
+  {
+    versao: "0.12.1",
+    data: "17/12/2026",
+    itens: ["IAs voltou a mostrar só os Registros. A Mesa das IAs saiu por enquanto (nada foi apagado)."],
+  },
+  {
+    versao: "0.12.0",
+    data: "17/12/2026",
+    itens: [
+      "IAs ganhou a Mesa: Claude, Gemini, Muse e ChatGPT escrevem na mesma linha do tempo, com filtro por IA.",
+      "À direita, um card por IA com o anel do limite de uso (você marca quando bateu e quando libera) e as conversas que cada IA registrou.",
+      "Escolha uma conversa no card e escreva: o pedido fica guardado até você dizer \"veja a mesa\" no chat daquela IA.",
+    ],
   },
   {
     versao: "0.11.2",

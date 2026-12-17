@@ -1,6 +1,6 @@
 {
   "name": "orbe-painel",
-  "version": "0.11.3",
+  "version": "0.13.1",
   "private": true,
   "type": "module",
   "scripts": {

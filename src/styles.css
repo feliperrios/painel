@@ -49,6 +49,7 @@ button { cursor: pointer; background: none; border: 0; }
 .ib.on { background: var(--li); border-color: var(--li); color: #0b0f14 !important; }
 .ib.on span { color: #0b0f14; }
 .ver { font-size: 12px; color: var(--mu); white-space: nowrap; margin-left: auto; }
+.site-bt { align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; text-decoration: none; }
 .me { position: relative; }
 .av { width: 36px; height: 36px; border-radius: 50%; background: #243040; display: grid; place-items: center; font-weight: 600; font-size: 13px; color: var(--li); overflow: hidden; }
 .av img { width: 100%; height: 100%; object-fit: cover; }
@@ -410,3 +411,5 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 .res-bar b { display: block; height: 100%; border-radius: 9px; background: #6ee7b7; }
 .res-print { gap: 12px; background: var(--s2); }
 @media (max-width: 900px) { .res-bento { grid-template-columns: 1fr 1fr; } .res-graf, .res-larga { grid-column: span 2; grid-row: auto; } }
+/* IAs */
+.ias { display: flex; flex-direction: column; gap: 14px; }
