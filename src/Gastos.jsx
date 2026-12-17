@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t, LANG } from "./i18n.js";
 import { lerRevolut, lerPrint, numeroDe, remetenteDe } from "./csv.js";
 import { mesDe, somaMes, nomeMes, dinheiro } from "./Financeiro.jsx";
 
@@ -41,13 +42,13 @@ function Seletor({ rotulo, categorias, lista, onEscolher, onNova, onApagar, toda
               const ls = lista ? lista.filter((g) => g.categoria === c) : [];
               return (
                 <div key={c} className="sel-op" role="option" aria-selected={false}>
-                  <button className="grow" onClick={() => escolher(c)}>{c}{ls.length > 0 && <span className="mu small"> · {ls.length} · {somaTxt(ls)}</span>}</button>
-                  {onApagar && c !== IGNORAR && <button className="ghost small" onClick={() => onApagar(c)} aria-label={`Excluir a categoria ${c}`} title="Excluir categoria">×</button>}
+                  <button className="grow" onClick={() => escolher(c)}>{t(c)}{ls.length > 0 && <span className="mu small"> · {ls.length} · {somaTxt(ls)}</span>}</button>
+                  {onApagar && c !== IGNORAR && <button className="ghost small" onClick={() => onApagar(c)} aria-label={t("Excluir a categoria {0}", c)} title={t("Excluir categoria")}>×</button>}
                 </div>
               );
             })}
           </div>
-          {onNova && <button className="sel-nova" onClick={() => { setAberto(false); onNova(); }}>+ Nova categoria</button>}
+          {onNova && <button className="sel-nova" onClick={() => { setAberto(false); onNova(); }}>{t("+ Nova categoria")}</button>}
         </div>
       )}
     </div>
@@ -92,7 +93,7 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
 
   // Junta linhas lidas (CSV ou print): tira as já registradas, aplica as regras e já salva as que têm categoria.
   const receber = async (lidos, nota) => {
-    if (!lidos.length) throw new Error("Nenhum gasto encontrado.");
+    if (!lidos.length) throw new Error(t("Nenhum gasto encontrado."));
     const datas = lidos.map((g) => g.data).sort();
     const [ja, regras] = await Promise.all([
       api.db(`gastos?select=chave,data,valor&data=gte.${datas[0]}&data=lte.${datas[datas.length - 1]}`, S),
@@ -110,10 +111,10 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
       try {
         await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=ignore-duplicates", body: auto.map((g) => linhaBanco(g, g.categoria)) });
         novos = novos.map((g) => (auto.includes(g) ? { ...g, salvo: true } : g));
-      } catch (err) { avisar(`Os automáticos não foram salvos: ${err.message}`); }
+      } catch (err) { avisar(t("Os automáticos não foram salvos: {0}", err.message)); }
     }
     setItens((xs) => [...(xs || []), ...novos]);
-    setInfo((t) => [t, `${nota} · ${novos.length} novos${lidos.length - novos.length ? ` · ${lidos.length - novos.length} já importados` : ""}`].filter(Boolean).join(" | "));
+    setInfo((tx) => [tx, t("{0} · {1} novos{2}", nota, novos.length, lidos.length - novos.length ? t(" · {0} já importados", lidos.length - novos.length) : "")].filter(Boolean).join(" | "));
   };
   const abrirCsv = async (e) => {
     const f = e.target.files?.[0];
@@ -121,7 +122,7 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
     if (!f) return;
     try {
       const { itens: lidos, ignorados } = lerRevolut(await f.text());
-      await receber(lidos, `${f.name}${ignorados ? ` (${ignorados} pendentes/recusados fora)` : ""}`);
+      await receber(lidos, `${f.name}${ignorados ? t(" ({0} pendentes/recusados fora)", ignorados) : ""}`);
     } catch (err) { avisar(err.message); }
   };
   // Prints: leitura (OCR) no próprio aparelho com Tesseract.js, sem serviço pago. Confira sempre os valores.
@@ -131,17 +132,17 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
     if (!fs.length) return;
     let worker;
     try {
-      setLendo("Preparando a leitura…");
+      setLendo(t("Preparando a leitura…"));
       const { createWorker } = await import("tesseract.js");
       worker = await createWorker("eng");
       const lidos = [];
       for (let i = 0; i < fs.length; i++) {
-        setLendo(`Lendo print ${i + 1} de ${fs.length}…`);
+        setLendo(t("Lendo print {0} de {1}…", i + 1, fs.length));
         const { data } = await worker.recognize(fs[i]);
         lidos.push(...lerPrint(data.text));
       }
-      await receber(lidos, `${fs.length} print${fs.length === 1 ? "" : "s"}`);
-    } catch (err) { avisar(err.message || "Não foi possível ler os prints."); }
+      await receber(lidos, t("{0} print{1}", fs.length, fs.length === 1 ? "" : "s"));
+    } catch (err) { avisar(err.message || t("Não foi possível ler os prints.")); }
     finally { setLendo(""); worker?.terminate(); }
   };
   const editar = (i, campo, v) => setItens((xs) => xs.map((g, j) => {
@@ -153,7 +154,7 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
   const tirar = async (i) => {
     const g = itens[i];
     if (g.salvo) {
-      if (!confirm(`"${g.descricao}" já está salvo nos gastos. Apagar de lá também?`)) return;
+      if (!confirm(t("\"{0}\" já está salvo nos gastos. Apagar de lá também?", g.descricao))) return;
       try { await api.db(`gastos?chave=eq.${encodeURIComponent(chaveFinal(g))}`, { ...S, method: "DELETE" }); }
       catch (err) { return avisar(err.message); }
     }
@@ -163,18 +164,18 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
 
   const marcar = (i) => setSel((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
   const aplicar = async (c) => {
-    if (!sel.size) return avisar("Marque um ou mais gastos na lista primeiro.");
+    if (!sel.size) return avisar(t("Marque um ou mais gastos na lista primeiro."));
     // Os outros sem categoria do mesmo remetente vão junto (a regra já vale para eles).
     const rems = new Set([...sel].map((i) => itens[i].remetente));
     const alvo = new Set([...sel, ...itens.map((g, i) => (!g.categoria && !g.salvo && rems.has(g.remetente) ? i : -1)).filter((i) => i >= 0)]);
     const lista = [...alvo].map((i) => itens[i]);
-    if (lista.some(invalido)) return avisar("Confira data, descrição e valor dos gastos marcados em vermelho.");
+    if (lista.some(invalido)) return avisar(t("Confira data, descrição e valor dos gastos marcados em vermelho."));
     setSalvando(true);
     try {
       await gravar(lista, c);
       setItens((xs) => xs.map((g, i) => (alvo.has(i) ? { ...g, categoria: c, auto: false, salvo: c !== IGNORAR, chave: chaveFinal(g), print: g.print && c === IGNORAR } : g)));
       setSel(new Set());
-    } catch (err) { avisar(`Não salvou: ${err.message}`); }
+    } catch (err) { avisar(t("Não salvou: {0}", err.message)); }
     finally { setSalvando(false); }
   };
 
@@ -182,7 +183,7 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
   const salvos = (itens || []).filter((g) => g.salvo).length;
   const falta = (itens || []).filter(pendente).length;
   const concluir = () => {
-    if (falta && !confirm(`${falta} gasto${falta === 1 ? "" : "s"} ainda sem categoria ficam guardados neste aparelho para você continuar depois. Sair?`)) return;
+    if (falta && !confirm(t("{0} gasto{1} ainda sem categoria ficam guardados neste aparelho para você continuar depois. Sair?", falta, falta === 1 ? "" : "s"))) return;
     fechar(true);
   };
 
@@ -190,50 +191,50 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
     <div className="fin">
       <div className="gas-topo">
         <div className="fin-h">
-          <h2>Conferir extrato</h2>
+          <h2>{t("Conferir extrato")}</h2>
           {info && <span className="tag small gas-info" title={info}>{info}</span>}
           <div style={{ marginLeft: "auto", display: "flex", gap: 10, alignItems: "center" }}>
-            {total > 0 && <span className="small mu" role="status">{salvando ? "Salvando…" : `${salvos} de ${total} salvos${falta ? ` · ${falta} sem categoria` : ""}`}</span>}
-            <button className="btn sm" onClick={concluir}>{total ? "Concluir" : "Voltar"}</button>
+            {total > 0 && <span className="small mu" role="status">{salvando ? t("Salvando…") : t("{0} de {1} salvos{2}", salvos, total, falta ? t(" · {0} sem categoria", falta) : "")}</span>}
+            <button className="btn sm" onClick={concluir}>{total ? t("Concluir") : t("Voltar")}</button>
           </div>
         </div>
         {itens?.length ? (
           <div className="gas-sel">
-            <label className="sel-bt gas-mais">+ CSV<input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} /></label>
-            <label className="sel-bt gas-mais">+ Prints<input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} /></label>
+            <label className="sel-bt gas-mais">{t("+ CSV")}<input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} /></label>
+            <label className="sel-bt gas-mais">{t("+ Prints")}<input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} /></label>
             {lendo && <span className="small mu">{lendo}</span>}
-            <Seletor rotulo={sel.size ? `Categoria para ${sel.size} marcado${sel.size === 1 ? "" : "s"}` : "Escolher categoria"} categorias={categorias} lista={itens}
+            <Seletor rotulo={sel.size ? t("Categoria para {0} marcado{1}", sel.size, sel.size === 1 ? "" : "s") : t("Escolher categoria")} categorias={categorias} lista={itens}
               onEscolher={aplicar} onNova={async () => { const n = await nova(); if (n) aplicar(n); }} onApagar={apagarCat} />
-            <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (pendente(g) && !g.categoria ? i : -1)).filter((i) => i >= 0)))}>Marcar sem categoria</button>
-            {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>Limpar</button>}
+            <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (pendente(g) && !g.categoria ? i : -1)).filter((i) => i >= 0)))}>{t("Marcar sem categoria")}</button>
+            {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>{t("Limpar")}</button>}
           </div>
         ) : (
           <div className="gas-ups">
             <label className="gas-up">
-              <b>CSV do extrato (Revolut)</b>
-              <span className="mu small">No app: conta › Extrato › Excel/CSV, escolha o período. Mais confiável.</span>
+              <b>{t("CSV do extrato (Revolut)")}</b>
+              <span className="mu small">{t("No app: conta › Extrato › Excel/CSV, escolha o período. Mais confiável.")}</span>
               <input type="file" accept=".csv,text/csv" onChange={abrirCsv} disabled={!!lendo} />
             </label>
             <label className="gas-up">
-              <b>Prints da tela</b>
-              <span className="mu small">{lendo || "Escolha um ou mais prints da lista de gastos. A leitura é feita aqui no aparelho e pode errar: confira os valores."}</span>
+              <b>{t("Prints da tela")}</b>
+              <span className="mu small">{lendo || t("Escolha um ou mais prints da lista de gastos. A leitura é feita aqui no aparelho e pode errar: confira os valores.")}</span>
               <input type="file" accept="image/*" multiple onChange={abrirPrints} disabled={!!lendo} />
             </label>
           </div>
         )}
       </div>
-      {itens === null ? null : !itens.length ? <p className="mu">Tudo isso já estava registrado.</p> : (
+      {itens === null ? null : !itens.length ? <p className="mu">{t("Tudo isso já estava registrado.")}</p> : (
         <div className="fin-tab gas-lista">
           <table><tbody>
             {itens.map((g, i) => {
               const editavel = g.print && !g.salvo;
               return (
                 <tr key={g.chave} className={sel.has(i) ? "sel" : ""} onClick={() => marcar(i)}>
-                  <td><input type="checkbox" checked={sel.has(i)} onChange={() => marcar(i)} onClick={(e) => e.stopPropagation()} aria-label={`Marcar ${g.descricao}`} /></td>
+                  <td><input type="checkbox" checked={sel.has(i)} onChange={() => marcar(i)} onClick={(e) => e.stopPropagation()} aria-label={t("Marcar {0}", g.descricao)} /></td>
                   {editavel ? (
                     <>
-                      <td onClick={(e) => e.stopPropagation()}><input className={`gas-in ${invalido(g) ? "ruim" : ""}`} type="date" value={g.data} onChange={(e) => editar(i, "data", e.target.value)} aria-label="Data" /></td>
-                      <td onClick={(e) => e.stopPropagation()}><input className="gas-in" value={g.descricao} maxLength={200} onChange={(e) => editar(i, "descricao", e.target.value)} aria-label="Descrição" />{g.talvez && <span className="tag small" style={{ color: "#fde047" }}> talvez já registrado</span>}</td>
+                      <td onClick={(e) => e.stopPropagation()}><input className={`gas-in ${invalido(g) ? "ruim" : ""}`} type="date" value={g.data} onChange={(e) => editar(i, "data", e.target.value)} aria-label={t("Data")} /></td>
+                      <td onClick={(e) => e.stopPropagation()}><input className="gas-in" value={g.descricao} maxLength={200} onChange={(e) => editar(i, "descricao", e.target.value)} aria-label={t("Descrição")} />{g.talvez && <span className="tag small" style={{ color: "#fde047" }}> {t("talvez já registrado")}</span>}</td>
                     </>
                   ) : (
                     <>
@@ -241,12 +242,12 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
                       <td><b>{g.descricao}</b></td>
                     </>
                   )}
-                  <td>{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? "Pela regra do remetente" : ""}>{g.categoria}{g.auto ? " · regra" : ""}{g.salvo ? " ✓" : ""}</span> : <span className="mu small">sem categoria</span>}</td>
+                  <td>{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? t("Pela regra do remetente") : ""}>{t(g.categoria)}{g.auto ? t(" · regra") : ""}{g.salvo ? " ✓" : ""}</span> : <span className="mu small">{t("sem categoria")}</span>}</td>
                   {editavel ? (
                     <td className="num-c" onClick={(e) => e.stopPropagation()}><input className="gas-in num" inputMode="decimal" defaultValue={String(g.valor).replace(".", ",")}
-                      onBlur={(e) => editar(i, "valor", numeroDe(e.target.value.trim().replace(/^[+\-−–]\s*/, "")) * (e.target.value.trim().startsWith("-") ? -1 : 1))} aria-label="Valor (negativo = gasto)" /></td>
-                  ) : <td className="num-c" style={g.valor > 0 ? { color: "#6ee7b7" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>}
-                  <td><button className="ghost" onClick={(e) => { e.stopPropagation(); tirar(i); }} aria-label={`Tirar ${g.descricao} da lista`} title="Tirar da lista">×</button></td>
+                      onBlur={(e) => editar(i, "valor", numeroDe(e.target.value.trim().replace(/^[+\-−–]\s*/, "")) * (e.target.value.trim().startsWith("-") ? -1 : 1))} aria-label={t("Valor (negativo = gasto)")} /></td>
+                  ) : <td className="num-c" style={g.valor > 0 ? { color: "var(--ok)" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>}
+                  <td><button className="ghost" onClick={(e) => { e.stopPropagation(); tirar(i); }} aria-label={t("Tirar {0} da lista", g.descricao)} title={t("Tirar da lista")}>×</button></td>
                 </tr>
               );
             })}
@@ -286,7 +287,7 @@ export default function Gastos({ api, avisar }) {
     catch (e) { avisar(e.message); }
   };
   const apagar = async (g) => {
-    if (!confirm(`Apagar o gasto "${g.descricao}"?`)) return;
+    if (!confirm(t("Apagar o gasto \"{0}\"?", g.descricao))) return;
     try { await api.db(`gastos?id=eq.${g.id}`, { ...S, method: "DELETE" }); setGastos((xs) => xs.filter((x) => x.id !== g.id)); }
     catch (e) { avisar(e.message); }
   };
@@ -294,12 +295,12 @@ export default function Gastos({ api, avisar }) {
   // Exporta todas as movimentações do período em CSV (abre no Excel/Numbers; separador ";" e vírgula decimal).
   const exportar = async (e) => {
     e.preventDefault();
-    if (!exp.de || !exp.ate || exp.ate < exp.de) return avisar("Escolha um período válido.");
+    if (!exp.de || !exp.ate || exp.ate < exp.de) return avisar(t("Escolha um período válido."));
     try {
       const gs = await api.db(`gastos?select=data,descricao,categoria,valor,moeda&data=gte.${exp.de}&data=lte.${exp.ate}&categoria=neq.${IGNORAR}&order=data,descricao`, S);
-      if (!gs.length) return avisar("Nenhuma movimentação nesse período.");
+      if (!gs.length) return avisar(t("Nenhuma movimentação nesse período."));
       const cel = (v) => `"${String(v).replace(/"/g, '""')}"`;
-      const linhas = [["Data", "Descrição", "Categoria", "Valor", "Moeda"], ...gs.map((g) => [g.data.split("-").reverse().join("/"), g.descricao, g.categoria, Number(g.valor).toFixed(2).replace(".", ","), g.moeda])];
+      const linhas = [[t("Data"), t("Descrição"), t("Categoria"), t("Valor"), t("Moeda")], ...gs.map((g) => [g.data.split("-").reverse().join("/"), g.descricao, g.categoria, Number(g.valor).toFixed(2).replace(".", ","), g.moeda])];
       const blob = new Blob(["\uFEFF" + linhas.map((l) => l.map(cel).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -316,14 +317,14 @@ export default function Gastos({ api, avisar }) {
     try { await api.salvarPref({ financeiro_categorias: lista }); } catch (e) { avisar(e.message); }
   };
   const nova = async () => {
-    const n = (prompt("Nome da nova categoria") || "").trim().slice(0, 40);
+    const n = (prompt(t("Nome da nova categoria")) || "").trim().slice(0, 40);
     if (!n || n.toLowerCase() === IGNORAR.toLowerCase()) return null;
     const ja = cats.find((c) => c.toLowerCase() === n.toLowerCase());
     if (!ja) await salvarCats([...cats, n]);
     return ja || n;
   };
   const apagarCat = async (c) => {
-    if (!confirm(`Excluir a categoria "${c}"? Os gastos que já têm essa categoria continuam com ela, e o preenchimento automático dela deixa de valer.`)) return;
+    if (!confirm(t("Excluir a categoria \"{0}\"? Os gastos que já têm essa categoria continuam com ela, e o preenchimento automático dela deixa de valer.", c))) return;
     try {
       await api.db(`regras?categoria=eq.${encodeURIComponent(c)}`, { ...S, method: "DELETE" });
       await salvarCats(cats.filter((x) => x !== c));
@@ -338,48 +339,48 @@ export default function Gastos({ api, avisar }) {
   return (
     <>
       <div className="fin-h">
-        <h2>Gastos</h2>
+        <h2>{t("Gastos")}</h2>
         <div className="fin-mes">
-          <button className="ghost" onClick={() => setMes(somaMes(mes, -1))} aria-label="Mês anterior">‹</button>
+          <button className="ghost" onClick={() => setMes(somaMes(mes, -1))} aria-label={t("Mês anterior")}>‹</button>
           <span>{nomeMes(mes)}</span>
-          <button className="ghost" onClick={() => setMes(somaMes(mes, 1))} aria-label="Próximo mês">›</button>
+          <button className="ghost" onClick={() => setMes(somaMes(mes, 1))} aria-label={t("Próximo mês")}>›</button>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 10 }}>
-          <button className="btn sm" style={{ background: "var(--s2)", color: "var(--tx)" }} onClick={() => setExp(exp ? null : { de: `${mes}-01`, ate: new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).toLocaleDateString("sv-SE") })}>Exportar período</button>
-          <button className="btn sm" onClick={() => setImportando(true)}>{rascN ? `Continuar conferência (${rascN})` : "Importar"}</button>
+          <button className="btn sm" style={{ background: "var(--s2)", color: "var(--tx)" }} onClick={() => setExp(exp ? null : { de: `${mes}-01`, ate: new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0).toLocaleDateString("sv-SE") })}>{t("Exportar período")}</button>
+          <button className="btn sm" onClick={() => setImportando(true)}>{rascN ? t("Continuar conferência ({0})", rascN) : t("Importar")}</button>
         </div>
       </div>
       {exp && (
         <form className="fin-form" onSubmit={exportar}>
-          <label>De<input type="date" required value={exp.de} onChange={(e) => setExp({ ...exp, de: e.target.value })} /></label>
-          <label>Até<input type="date" required value={exp.ate} onChange={(e) => setExp({ ...exp, ate: e.target.value })} /></label>
-          <div className="fin-acoes"><button className="btn sm">Baixar CSV</button><button type="button" className="ghost" onClick={() => setExp(null)}>Cancelar</button></div>
+          <label>{t("De")}<input type="date" required value={exp.de} onChange={(e) => setExp({ ...exp, de: e.target.value })} /></label>
+          <label>{t("Até")}<input type="date" required value={exp.ate} onChange={(e) => setExp({ ...exp, ate: e.target.value })} /></label>
+          <div className="fin-acoes"><button className="btn sm">{t("Baixar CSV")}</button><button type="button" className="ghost" onClick={() => setExp(null)}>{t("Cancelar")}</button></div>
         </form>
       )}
-      {gastos === null ? <p className="mu small">Carregando…</p> : !gastos.length ? <p className="mu small">Nenhum gasto neste mês. Toque em "Importar".</p> : (
+      {gastos === null ? <p className="mu small">{t("Carregando…")}</p> : !gastos.length ? <p className="mu small">{t("Nenhum gasto neste mês. Toque em \"Importar\".")}</p> : (
         <>
           <div className="gas-sel">
-            <Seletor rotulo={filtro ? `Filtro: ${filtro}` : "Filtrar por categoria"} todas="Todas as categorias" categorias={[...new Set([...cats, ...gastos.map((g) => g.categoria)])].filter((c) => c !== IGNORAR)}
+            <Seletor rotulo={filtro ? t("Filtro: {0}", filtro) : t("Filtrar por categoria")} todas={t("Todas as categorias")} categorias={[...new Set([...cats, ...gastos.map((g) => g.categoria)])].filter((c) => c !== IGNORAR)}
               lista={gastos} onEscolher={setFiltro} onNova={nova} onApagar={apagarCat} />
-            {filtro && <button className="ghost small" onClick={() => setFiltro(null)} aria-label="Tirar o filtro">× tirar filtro</button>}
+            {filtro && <button className="ghost small" onClick={() => setFiltro(null)} aria-label={t("Tirar o filtro")}>{t("× tirar filtro")}</button>}
           </div>
           <div className="fin-tab">
             <table>
-              <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th className="num-c">Valor</th><th></th></tr></thead>
+              <thead><tr><th>{t("Data")}</th><th>{t("Descrição")}</th><th>{t("Categoria")}</th><th className="num-c">{t("Valor")}</th><th></th></tr></thead>
               <tbody>
                 {vis.map((g) => (
                   <tr key={g.id}>
                     <td className="mu">{ddmm(g.data)}</td>
                     <td><b>{g.descricao}</b></td>
-                    <td><select className="gas-cat" value={g.categoria} onChange={(e) => mudar(g, e.target.value)} aria-label={`Categoria de ${g.descricao}`}>
-                      {ordem(new Set([...cats, g.categoria])).map((c) => <option key={c}>{c}</option>)}
+                    <td><select className="gas-cat" value={g.categoria} onChange={(e) => mudar(g, e.target.value)} aria-label={t("Categoria de {0}", g.descricao)}>
+                      {ordem(new Set([...cats, g.categoria])).map((c) => <option key={c} value={c}>{t(c)}</option>)}
                     </select></td>
-                    <td className="num-c" style={g.valor > 0 ? { color: "#6ee7b7" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>
-                    <td><button className="ghost" onClick={() => apagar(g)} aria-label={`Apagar ${g.descricao}`}>×</button></td>
+                    <td className="num-c" style={g.valor > 0 ? { color: "var(--ok)" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>
+                    <td><button className="ghost" onClick={() => apagar(g)} aria-label={t("Apagar {0}", g.descricao)}>×</button></td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr><td colSpan={3} className="mu">Total {filtro ? `de ${filtro}` : "do mês"}</td><td className="num-c">{somaTxt(vis)}</td><td /></tr></tfoot>
+              <tfoot><tr><td colSpan={3} className="mu">{t("Total")} {filtro ? `de ${filtro}` : t("do mês")}</td><td className="num-c">{somaTxt(vis)}</td><td /></tr></tfoot>
             </table>
           </div>
         </>

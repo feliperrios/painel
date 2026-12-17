@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Leitura do CSV do extrato do Revolut (Type, Product, Started Date, Completed Date, Description, Amount, Fee, Currency, State, Balance).
 // Só linhas COMPLETED entram (pendentes, recusadas e revertidas ficam de fora).
 
@@ -34,7 +35,7 @@ export function lerRevolut(texto) {
   const [cab, ...rows] = lerCsv(texto);
   const col = (n) => (cab || []).findIndex((h) => h.trim().toLowerCase() === n);
   const c = { ini: col("started date"), fim: col("completed date"), desc: col("description"), val: col("amount"), taxa: col("fee"), moeda: col("currency"), est: col("state"), saldo: col("balance") };
-  if ([c.desc, c.val, c.moeda].some((x) => x < 0) || (c.ini < 0 && c.fim < 0)) throw new Error("Formato não reconhecido. Use o CSV do extrato do Revolut.");
+  if ([c.desc, c.val, c.moeda].some((x) => x < 0) || (c.ini < 0 && c.fim < 0)) throw new Error(t("Formato não reconhecido. Use o CSV do extrato do Revolut."));
   const itens = [];
   let ignorados = 0;
   for (const r of rows) {
