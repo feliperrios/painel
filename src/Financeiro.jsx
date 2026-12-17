@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { t, LANG } from "./i18n.js";
 import Gastos from "./Gastos.jsx";
 import Resumo, { RegrasMetas } from "./Resumo.jsx";
 
@@ -6,13 +7,13 @@ import Resumo, { RegrasMetas } from "./Resumo.jsx";
 // Dados no Supabase compartilhado, schema "financeiro" (SQL 2026-12-16_v050_financeiro.sql).
 const S = { schema: "financeiro" };
 const PASSO = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12, unica: 0 };
-const REPETE = { mensal: "mensal", bimestral: "a cada 2 meses", trimestral: "a cada 3 meses", semestral: "a cada 6 meses", anual: "anual", unica: "uma vez" };
+const REPETE = { mensal: t("mensal"), bimestral: t("a cada 2 meses"), trimestral: t("a cada 3 meses"), semestral: t("a cada 6 meses"), anual: t("anual"), unica: t("uma vez") };
 const MOEDA = { EUR: "€", BRL: "R$" };
 const pad = (n) => String(n).padStart(2, "0");
 export const mesDe = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 export const somaMes = (m, n) => { const [a, b] = m.split("-").map(Number); return mesDe(new Date(a, b - 1 + n, 1)); };
 const difMes = (a, b) => { const [x, y] = a.split("-").map(Number); const [z, w] = b.split("-").map(Number); return (x - z) * 12 + (y - w); };
-export const nomeMes = (m) => { const [a, b] = m.split("-").map(Number); const t = new Date(a, b - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+export const nomeMes = (m) => { const [a, b] = m.split("-").map(Number); const tx = new Date(a, b - 1, 1).toLocaleDateString(LANG, { month: "long", year: "numeric" }); return tx.charAt(0).toUpperCase() + tx.slice(1); };
 export const dinheiro = (v, moeda) => `${MOEDA[moeda] || moeda} ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // A conta vence neste mês? (respeita início, fim e repetição)
@@ -38,8 +39,8 @@ export default function Financeiro({ api, avisar }) {
   return (
     <div className="fin">
       <div className="fin-abas" role="tablist">
-        {[["resumo", "Resumo"], ["contas", "Contas a vencer"], ["gastos", "Gastos"], ["regras", "Regras e metas"]].map(([k, t]) => (
-          <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{t}</button>
+        {[["resumo", t("Resumo")], ["contas", t("Contas a vencer")], ["gastos", t("Gastos")], ["regras", t("Regras e metas")]].map(([k, tx]) => (
+          <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{tx}</button>
         ))}
       </div>
       {aba === "resumo" ? <Resumo api={api} avisar={avisar} />
@@ -77,7 +78,7 @@ function Contas({ api, avisar }) {
   }).sort((a, b) => a.vence.localeCompare(b.vence) || a.nome.localeCompare(b.nome));
   const totais = (lista) => ["EUR", "BRL"].map((m) => [m, lista.filter((l) => l.moeda === m).reduce((s, l) => s + Number(l.valor), 0)]).filter(([, v]) => v > 0);
   const txtTotais = (lista) => totais(lista).map(([m, v]) => dinheiro(v, m)).join(" + ") || "—";
-  const grupos = [["atrasada", "Atrasadas", "#fca5a5"], ["avencer", "A vencer", "#fde047"], ["paga", "Pagas", "#6ee7b7"]];
+  const grupos = [["atrasada", t("Atrasadas"), "var(--bad)"], ["avencer", t("A vencer"), "var(--warn)"], ["paga", t("Pagas"), "var(--ok)"]];
   const visiveis = filtro ? linhas.filter((l) => l.sit === filtro) : linhas;
 
   const marcar = async (l) => {
@@ -97,11 +98,11 @@ function Contas({ api, avisar }) {
     e.preventDefault();
     const valor = Number(String(form.valor).replace(/\./g, "").replace(",", "."));
     const dia = Number(form.dia);
-    if (!form.nome.trim()) return avisar("Dê um nome à conta.");
-    if (!Number.isFinite(valor) || valor < 0) return avisar("Valor inválido. Use, por exemplo, 930,00.");
-    if (!Number.isInteger(dia) || dia < 1 || dia > 31) return avisar("Dia do vencimento: de 1 a 31.");
-    if (!form.inicio) return avisar("Escolha o mês de início.");
-    if (form.fim && form.fim < form.inicio) return avisar("O mês final vem antes do início.");
+    if (!form.nome.trim()) return avisar(t("Dê um nome à conta."));
+    if (!Number.isFinite(valor) || valor < 0) return avisar(t("Valor inválido. Use, por exemplo, 930,00."));
+    if (!Number.isInteger(dia) || dia < 1 || dia > 31) return avisar(t("Dia do vencimento: de 1 a 31."));
+    if (!form.inicio) return avisar(t("Escolha o mês de início."));
+    if (form.fim && form.fim < form.inicio) return avisar(t("O mês final vem antes do início."));
     const body = { nome: form.nome.trim(), valor, moeda: form.moeda, dia, repete: form.repete, inicio: form.inicio, fim: form.repete === "unica" ? null : form.fim || null, categoria: form.categoria.trim() || null };
     setSalvando(true);
     try {
@@ -109,13 +110,13 @@ function Contas({ api, avisar }) {
       else await api.db("contas", { ...S, method: "POST", body });
       setForm(null);
       await ler();
-      avisar("Conta salva.", true);
+      avisar(t("Conta salva."), true);
     } catch (err) { avisar(err.message); }
     finally { setSalvando(false); }
   };
   const apagar = async () => {
-    if (!confirm(`Apagar a conta "${form.nome}" e todos os pagamentos marcados dela?`)) return;
-    try { await api.db(`contas?id=eq.${form.id}`, { ...S, method: "DELETE" }); setForm(null); await ler(); avisar("Conta apagada.", true); }
+    if (!confirm(t("Apagar a conta \"{0}\" e todos os pagamentos marcados dela?", form.nome))) return;
+    try { await api.db(`contas?id=eq.${form.id}`, { ...S, method: "DELETE" }); setForm(null); await ler(); avisar(t("Conta apagada."), true); }
     catch (err) { avisar(err.message); }
   };
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
@@ -123,21 +124,21 @@ function Contas({ api, avisar }) {
   return (
     <div className="fin">
       <div className="fin-h">
-        <h2>Contas a vencer</h2>
+        <h2>{t("Contas a vencer")}</h2>
         <div className="fin-mes">
-          <button className="ghost" onClick={() => setMes(somaMes(mes, -1))} aria-label="Mês anterior">‹</button>
+          <button className="ghost" onClick={() => setMes(somaMes(mes, -1))} aria-label={t("Mês anterior")}>‹</button>
           <span>{nomeMes(mes)}</span>
-          <button className="ghost" onClick={() => setMes(somaMes(mes, 1))} aria-label="Próximo mês">›</button>
+          <button className="ghost" onClick={() => setMes(somaMes(mes, 1))} aria-label={t("Próximo mês")}>›</button>
         </div>
-        <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => abrirForm(null)}>+ Conta</button>
+        <button className="btn sm" style={{ marginLeft: "auto" }} onClick={() => abrirForm(null)}>{t("+ Conta")}</button>
       </div>
 
       <div className="fin-cards">
-        {grupos.map(([k, t, c]) => {
+        {grupos.map(([k, tx, c]) => {
           const ls = linhas.filter((l) => l.sit === k);
           return (
             <button key={k} className={`fin-card ${filtro === k ? "on" : ""}`} style={{ "--c": c }} aria-pressed={filtro === k} onClick={() => setFiltro(filtro === k ? null : k)}>
-              <b style={{ color: c }}>{t} · {ls.length}</b>
+              <b style={{ color: c }}>{tx} · {ls.length}</b>
               <span>{txtTotais(ls)}</span>
               {ls.slice(0, 3).map((l) => <span key={l.id} className="mu small">{l.nome} · {l.vence.slice(8)}/{l.vence.slice(5, 7)}</span>)}
               {ls.length > 3 && <span className="mu small">+ {ls.length - 3}</span>}
@@ -148,43 +149,43 @@ function Contas({ api, avisar }) {
 
       {form && (
         <form className="fin-form" onSubmit={salvar}>
-          <label>Conta<input required maxLength={80} {...campo("nome")} placeholder="Aluguel" /></label>
-          <label>Valor<input required inputMode="numeric" value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: mascara(e.target.value) }))} placeholder="930,00" /></label>
-          <label>Moeda<select {...campo("moeda")}><option value="EUR">€ euro</option><option value="BRL">R$ real</option></select></label>
-          <label>Vence no dia<input required type="number" min="1" max="31" {...campo("dia")} /></label>
-          <label>Repete<select {...campo("repete")}>{Object.entries(REPETE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          <label>{form.repete === "unica" ? "Mês" : "Começa em"}<input required type="month" {...campo("inicio")} /></label>
-          {form.repete !== "unica" && <label>Termina em <span className="mu">(opcional)</span><input type="month" {...campo("fim")} /></label>}
-          <label>Categoria <span className="mu">(opcional)</span><input maxLength={40} {...campo("categoria")} placeholder="Casa" /></label>
+          <label>{t("Conta")}<input required maxLength={80} {...campo("nome")} placeholder={t("Aluguel")} /></label>
+          <label>{t("Valor")}<input required inputMode="numeric" value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: mascara(e.target.value) }))} placeholder="930,00" /></label>
+          <label>{t("Moeda")}<select {...campo("moeda")}><option value="EUR">{t("€ euro")}</option><option value="BRL">{t("R$ real")}</option></select></label>
+          <label>{t("Vence no dia")}<input required type="number" min="1" max="31" {...campo("dia")} /></label>
+          <label>{t("Repete")}<select {...campo("repete")}>{Object.entries(REPETE).map(([k, tx]) => <option key={k} value={k}>{tx}</option>)}</select></label>
+          <label>{form.repete === "unica" ? t("Mês") : t("Começa em")}<input required type="month" {...campo("inicio")} /></label>
+          {form.repete !== "unica" && <label>{t("Termina em")} <span className="mu">{t("(opcional)")}</span><input type="month" {...campo("fim")} /></label>}
+          <label>{t("Categoria")} <span className="mu">{t("(opcional)")}</span><input maxLength={40} {...campo("categoria")} placeholder={t("Casa")} /></label>
           <div className="fin-acoes">
-            <button className="btn sm" disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
-            <button type="button" className="ghost" onClick={() => setForm(null)}>Cancelar</button>
-            {form.id && <button type="button" className="ghost fin-del" onClick={apagar}>Apagar conta</button>}
+            <button className="btn sm" disabled={salvando}>{salvando ? t("Salvando…") : t("Salvar")}</button>
+            <button type="button" className="ghost" onClick={() => setForm(null)}>{t("Cancelar")}</button>
+            {form.id && <button type="button" className="ghost fin-del" onClick={apagar}>{t("Apagar conta")}</button>}
           </div>
         </form>
       )}
 
       <div className="fin-tab">
-        {contas === null ? <p className="mu small">Carregando…</p> : !visiveis.length ? (
-          <p className="mu small">{!contas.length ? "Nenhuma conta ainda. Toque em \"+ Conta\"." : filtro ? "Nenhuma conta nesse grupo." : "Nenhuma conta vence neste mês."}</p>
+        {contas === null ? <p className="mu small">{t("Carregando…")}</p> : !visiveis.length ? (
+          <p className="mu small">{!contas.length ? t("Nenhuma conta ainda. Toque em \"+ Conta\".") : filtro ? t("Nenhuma conta nesse grupo.") : t("Nenhuma conta vence neste mês.")}</p>
         ) : (
           <table>
-            <thead><tr><th>Pago</th><th>Conta</th><th>Vence</th><th className="hide-m">Repete</th><th className="hide-m">Categoria</th><th className="num-c">Valor</th></tr></thead>
+            <thead><tr><th>{t("Pago")}</th><th>{t("Conta")}</th><th>{t("Vence")}</th><th className="hide-m">{t("Repete")}</th><th className="hide-m">{t("Categoria")}</th><th className="num-c">{t("Valor")}</th></tr></thead>
             <tbody>
               {visiveis.map((l) => (
                 <tr key={l.id} className={l.pago ? "pago" : ""}>
-                  <td><input type="checkbox" checked={l.pago} onChange={() => marcar(l)} aria-label={`${l.nome} paga`} /></td>
-                  <td><button className="fin-nome" onClick={() => abrirForm(l)} title="Editar">{l.nome}</button></td>
+                  <td><input type="checkbox" checked={l.pago} onChange={() => marcar(l)} aria-label={t("{0} paga", l.nome)} /></td>
+                  <td><button className="fin-nome" onClick={() => abrirForm(l)} title={t("Editar")}>{l.nome}</button></td>
                   <td className={l.sit === "atrasada" ? "atr" : ""}>{l.vence.slice(8)}/{l.vence.slice(5, 7)}</td>
-                  <td className="mu hide-m">{REPETE[l.repete]}{l.fim ? ` até ${l.fim.slice(5)}/${l.fim.slice(0, 4)}` : ""}</td>
+                  <td className="mu hide-m">{REPETE[l.repete]}{l.fim ? t(" até {0}/{1}", l.fim.slice(5), l.fim.slice(0, 4)) : ""}</td>
                   <td className="mu hide-m">{l.categoria || ""}</td>
                   <td className="num-c">{dinheiro(l.valor, l.moeda)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={3} className="mu">Total do mês</td><td colSpan={3} className="num-c">{txtTotais(linhas)}</td></tr>
-              <tr><td colSpan={3} className="mu">Falta pagar</td><td colSpan={3} className="num-c" style={{ color: "#6ee7b7" }}>{txtTotais(linhas.filter((l) => !l.pago))}</td></tr>
+              <tr><td colSpan={3} className="mu">{t("Total do mês")}</td><td colSpan={3} className="num-c">{txtTotais(linhas)}</td></tr>
+              <tr><td colSpan={3} className="mu">{t("Falta pagar")}</td><td colSpan={3} className="num-c" style={{ color: "var(--ok)" }}>{txtTotais(linhas.filter((l) => !l.pago))}</td></tr>
             </tfoot>
           </table>
         )}

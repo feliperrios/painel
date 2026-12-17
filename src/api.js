@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Supabase por fetch (sem pacote npm): login Google (GoTrue) e dados (PostgREST, schema "painel").
 // Baseado no api.js do E-Travel.
 const SESSION_LS = "orbe_painel_session";
@@ -5,12 +6,12 @@ const safeGet = (k) => { try { return localStorage.getItem(k); } catch { return 
 const safeSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
 
 const friendly = (status, body) => {
-  if (status === 0) return "Sem conexão com o servidor. Verifique a internet.";
-  if (status === 401) return "Sessão expirada. Entre novamente.";
-  if (status === 403 || body?.code === "42501") return "Sem permissão para isso.";
-  if (status === 406 || body?.code === "PGRST106") return "Banco ainda não configurado (schema fora de Exposed schemas).";
-  if (status === 429) return "Muitas tentativas. Aguarde alguns minutos.";
-  return "Não foi possível concluir. Tente novamente.";
+  if (status === 0) return t("Sem conexão com o servidor. Verifique a internet.");
+  if (status === 401) return t("Sessão expirada. Entre novamente.");
+  if (status === 403 || body?.code === "42501") return t("Sem permissão para isso.");
+  if (status === 406 || body?.code === "PGRST106") return t("Banco ainda não configurado (schema fora de Exposed schemas).");
+  if (status === 429) return t("Muitas tentativas. Aguarde alguns minutos.");
+  return t("Não foi possível concluir. Tente novamente.");
 };
 
 export function createApi(cfg) {
@@ -29,7 +30,7 @@ export function createApi(cfg) {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (e) {
-      const err = new Error(e?.name === "AbortError" ? "O servidor demorou para responder." : friendly(0));
+      const err = new Error(e?.name === "AbortError" ? t("O servidor demorou para responder.") : friendly(0));
       err.offline = true; throw err;
     } finally { clearTimeout(timer); }
     let json = null;
@@ -46,13 +47,13 @@ export function createApi(cfg) {
   const userOf = (u) => u && { id: u.id, email: String(u.email || "").toLowerCase(), name: u.user_metadata?.full_name || u.user_metadata?.name || "", avatar: u.user_metadata?.avatar_url || "", telacheia: Array.isArray(u.user_metadata?.painel_telacheia) ? u.user_metadata.painel_telacheia : null, finCats: Array.isArray(u.user_metadata?.financeiro_categorias) ? u.user_metadata.financeiro_categorias : null };
 
   const token = async () => {
-    if (!session) throw new Error("Sessão expirada. Entre novamente.");
+    if (!session) throw new Error(t("Sessão expirada. Entre novamente."));
     if (session.expires_at - 60 < Math.floor(Date.now() / 1000)) {
       try {
         const fresh = await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: session.refresh_token } });
         store(withExpiry({ ...fresh, user: session.user }));
       } catch (e) {
-        if (!e.offline) { store(null); const err = new Error("Sessão expirada. Entre novamente."); err.expired = true; throw err; }
+        if (!e.offline) { store(null); const err = new Error(t("Sessão expirada. Entre novamente.")); err.expired = true; throw err; }
         throw e;
       }
     }
