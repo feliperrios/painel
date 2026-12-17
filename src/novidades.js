@@ -1,6 +1,15 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.12.0",
+    data: "17/12/2026",
+    itens: [
+      "IAs ganhou a Mesa: Claude, Gemini, Muse e ChatGPT escrevem na mesma linha do tempo, com filtro por IA.",
+      "À direita, um card por IA com o anel do limite de uso (você marca quando bateu e quando libera) e as conversas que cada IA registrou.",
+      "Escolha uma conversa no card e escreva: o pedido fica guardado até você dizer \"veja a mesa\" no chat daquela IA.",
+    ],
+  },
+  {
     versao: "0.11.2",
     data: "17/12/2026",
     itens: ["Celular: todos os apps abertos no painel (FitFlow, Doses, E-Travel...) agora ocupam a tela até embaixo."],

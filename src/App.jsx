@@ -3,6 +3,7 @@ import { createApi } from "./api.js";
 import { APP_VERSION, APP_CHANNEL, APP_BUILD } from "./version.js";
 import { NOVIDADES } from "./novidades.js";
 import Financeiro from "./Financeiro.jsx";
+import IAs from "./IAs.jsx";
 
 const api = createApi(window.PAINEL_CONFIG);
 const APPS_LOGIN_UNICO = ["https://fitflow.orbehub.app"];
@@ -513,39 +514,6 @@ function Catalogo({ modulos, avisar, recarregar, voltar }) {
   );
 }
 
-function IAs({ avisar }) {
-  const [regs, setRegs] = useState(null);
-  const [filtro, setFiltro] = useState("");
-  const [aberto, setAberto] = useState(null);
-  useEffect(() => {
-    api.db("ia_registros?select=*&order=criado.desc&limit=300").then(setRegs).catch((e) => { avisar(e.message); setRegs([]); });
-  }, [avisar]);
-  const f = filtro.toLowerCase();
-  const lista = (regs || []).filter((r) => !f || [r.ia, r.projeto, r.acao, r.detalhe].some((x) => (x || "").toLowerCase().includes(f)));
-  return (
-    <div>
-      <h2>IAs</h2>
-      <p className="mu small">Tudo o que as IAs fizeram nos seus projetos, do mais novo ao mais antigo (últimos 300).</p>
-      <input className="filtro" aria-label="Filtrar registros" placeholder="Filtrar por IA, projeto ou texto" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
-      {regs === null ? <p className="mu small">Carregando…</p> : !lista.length ? <p className="mu small">Nenhum registro.</p> : (
-        <div className="tbl">
-          {lista.map((r) => (
-            <div className="ia" key={r.id}>
-              <button className="iah" onClick={() => setAberto(aberto === r.id ? null : r.id)} aria-expanded={aberto === r.id} disabled={!r.detalhe}>
-                <time>{new Date(r.criado).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
-                <span className="iatag">{r.ia}</span>
-                {r.projeto && <span className="mu small">{r.projeto}</span>}
-                <span className="grow">{r.acao}</span>
-              </button>
-              {aberto === r.id && r.detalhe && <pre>{r.detalhe}</pre>}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // Estudos (visual opção 3: lista de cursos à esquerda, editor à direita).
 // Os cursos do Notion chegam pela função "estudos" (só para o master), que também lê e salva o conteúdo das páginas.
 const plano = (partes) => (partes || []).map((p) => p.t).join("");
@@ -1016,14 +984,14 @@ export default function App() {
           <section className={`bn main ${aba === "mod" || aberto.id === "gerencia" ? "" : "hide-m"} ${aberto.id === "gerencia" ? "flat" : ""} ${aberto.url && !["agenda", "gerencia", "ias"].includes(aberto.id) ? "app" : ""}`}>
             {aberto.id === "agenda" ? <AgendaCompleta comp={comp} acoes={acoes} />
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
-              : aberto.id === "ias" ? <IAs avisar={avisar} />
+              : aberto.id === "ias" ? <IAs api={api} avisar={avisar} />
               : aberto.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={semLado} setSemLado={setSemLado} />
               : aberto.id === "financeiro" ? <Financeiro api={api} avisar={avisar} />
               : aberto.id === "telacheia" ? <TelaCheia modulos={modulos} comp={comp} tarefas={tarefas} acoes={acoes} user={user} setUser={setUser} avisar={avisar}
-                  render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "financeiro" ? <Financeiro api={api} avisar={avisar} /> : m.id === "ias" ? <IAs avisar={avisar} /> : <ModuloExterno m={m} />} />
+                  render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "financeiro" ? <Financeiro api={api} avisar={avisar} /> : m.id === "ias" ? <IAs api={api} avisar={avisar} /> : <ModuloExterno m={m} />} />
               : <ModuloExterno m={aberto} />}
           </section>
-          {aberto.id !== "gerencia" && <aside className={`col ${semLado ? "esconde-d" : ""}`}>
+          {aberto.id !== "gerencia" && <aside className={`col ${semLado || aberto.id === "ias" ? "esconde-d" : ""}`}>
             <div className={aba === "agenda" ? "" : "hide-m"}><AgendaLado comp={comp} acoes={acoes} /></div>
             <div className={`grow ${aba === "todo" ? "" : "hide-m"}`}><Todo tarefas={tarefas} acoes={acoes} /></div>
           </aside>}
