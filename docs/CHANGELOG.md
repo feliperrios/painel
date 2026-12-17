@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.11.3 beta — 17/12/2026
+- `.gas-in.num` com fonte 16px (herdava `.num` 30px dos cards no celular; 16px evita zoom do iOS). Print dos pockets: nome + etiqueta "novo" na mesma linha (`.res-nome`), checkbox lima. Vale também para valores em Gastos e metas.
+
 ## 0.11.2 beta — 17/12/2026
 - Celular: `.bn.main.app` com `flex: none` (o `flex: 1` de `.open .main` em coluna de altura auto ignorava o height e travava em min-height 480px). Volta para 100dvh - 190px. Vale para todo módulo em iframe.
 

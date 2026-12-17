@@ -369,7 +369,11 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 @media (max-width: 900px) { .gas-imp { grid-template-columns: 1fr; } .gas-imp .gas-cats { position: static; order: -1; } }
 .gas-ups { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gas-in { background: var(--bg); border: 1px solid var(--bd); border-radius: 8px; padding: 4px 8px; color: var(--tx); width: 100%; min-width: 0; }
-.gas-in.num { width: 100px; text-align: right; }
+.gas-in.num { width: 100px; text-align: right; font-size: 16px; font-weight: 500; margin: 0; } /* não herda o .num grande dos cards */
+.res-print td { vertical-align: middle; padding: 8px 6px; }
+.res-nome { display: flex; align-items: center; gap: 8px; }
+.res-nome .tag { flex: none; padding: 2px 8px; font-size: 11px; color: #fde047; background: #fde04714; border-radius: 99px; }
+.res-print input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--li); }
 .gas-in.ruim { border-color: #f87171; }
 @media (max-width: 700px) { .gas-ups { grid-template-columns: 1fr; } }
 .sel-cat { position: relative; display: inline-block; }

@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.11.3",
+    data: "17/12/2026",
+    itens: ["Conferência do print dos pockets mais compacta no celular: valor em tamanho normal e a etiqueta \"novo\" ao lado do nome."],
+  },
+  {
     versao: "0.11.2",
     data: "17/12/2026",
     itens: ["Celular: todos os apps abertos no painel (FitFlow, Doses, E-Travel...) agora ocupam a tela até embaixo."],
