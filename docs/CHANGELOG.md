@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.12.1 beta — 17/12/2026
+- Felipe cancelou a Mesa das IAs "por hora": IAs volta a ser só Registros (src/IAs.jsx); Agenda/To-do voltam na tela de IAs; CSS da mesa removido. Mantidos no repo para voltar depois: SQL v080 (tabelas ia_mesas, ia_conversas, ia_mensagens, ia_limites, dados intactos), supabase/functions/ias e docs/IAS_MESA.md. Sem SQL.
+
 ## 0.12.0 beta — 17/12/2026
 - IAs (src/IAs.jsx, saiu do App.jsx): abas Mesa | Registros. Mesa = linha do tempo (visual opção 3, SaaS_Central/visual/mesa/) com filtro por autor, miniaturas para links de imagem, envio como "Você" com destino opcional (conversa). Coluna à direita = tela 5 (sem caixas): card por IA com anel de limite (opção 1 dos limites; cheio = disponível, vermelho esvaziando de bati_em até libera_em), edição manual de plano/regra/libera_em e select das conversas registradas. Agenda/To-do escondidos no desktop nessa tela.
 - Função `ias` (conector MCP Streamable HTTP, só JSON, chave ?k= = segredo MESA_CHAVE, verify JWT off): listar_mesas, ler_mesa, escrever_na_mesa (cria mesa; para_ia/para_conversa; grava também em ia_registros), registrar_conversa, ver_pedidos (marca lido). Passos em docs/IAS_MESA.md.
