@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.16.0 beta — 18/12/2026
+- CRÍTICO: "+ Conta" com o formulário aberto zerava a conta digitada. Agora o formulário vira rascunho em localStorage `orbe_fin_conta_<uid>` (sobrevive a troca de aba/recarregar); "+ Conta" com conta nova aberta só foca o formulário; abrir outra conta ou Cancelar com dados alterados pede confirmação.
+- Contas a vencer: botão ✎ por linha para editar (o nome também abre); cabeçalhos clicáveis ordenam (2º clique inverte, `aria-sort`).
+- Gastos: categorias que contêm "interna" ganham a caixinha "no gráfico"; desmarcada, o gasto sai do gráfico e dos totais do Resumo. SQL `2026-12-18_v100_no_grafico.sql` (coluna `financeiro.gastos.no_grafico`) ANTES do merge.
+
 ## 0.15.0 beta — 18/12/2026
 - Início: cards ordenados pelos mais abertos (contagem por pessoa em localStorage `orbe_painel_usos_<uid>`, por aparelho; empate mantém a ordem do catálogo; o 1º card grande é o mais usado). Reabrir o módulo já aberto não conta.
 - Barra lateral: módulos em ordem alfabética no idioma escolhido (`localeCompare(LANG)`).

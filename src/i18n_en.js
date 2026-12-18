@@ -1,5 +1,9 @@
 // Traduções para inglês (en-US). A chave é o texto em português do código; o que faltar aqui aparece em português.
 export default {
+  "Você tem dados não salvos nesta conta. Descartar e abrir outra?": "You have unsaved changes in this bill. Discard them and open another?",
+  "Descartar o que foi digitado nesta conta?": "Discard what you typed in this bill?",
+  "Editar {0}": "Edit {0}",
+  "no gráfico": "in chart",
   " ({0} pendentes/recusados fora)": " ({0} pending/declined left out)",
   " Ele sai também do Google Agenda.": " It is also removed from Google Calendar.",
   " até {0}/{1}": " until {0}/{1}",

@@ -111,7 +111,7 @@ export default function Resumo({ api, avisar }) {
 
   const ler = useCallback(async () => {
     const [gastos, contas, pagos, pockets] = await Promise.all([
-      api.db(`gastos?select=valor,moeda,categoria&data=gte.${mes}-01&data=lt.${somaMes(mes, 1)}-01`, S),
+      api.db(`gastos?select=valor,moeda,categoria,no_grafico&data=gte.${mes}-01&data=lt.${somaMes(mes, 1)}-01`, S),
       api.db("contas?select=id,valor,moeda,repete,inicio,fim", S),
       api.db(`pagamentos?select=conta_id&mes=eq.${mes}`, S),
       api.db("pockets?select=*&order=nome", S),
@@ -122,8 +122,9 @@ export default function Resumo({ api, avisar }) {
 
   if (!dados) return <p className="mu small">{t("Carregando…")}</p>;
   // Gráfico e totais em € (gastos em outra moeda ficam fora e são avisados).
-  const emEur = dados.gastos.filter((g) => g.moeda === "EUR");
-  const outras = dados.gastos.length - emEur.length;
+  // Mov. interna desmarcada ("no gráfico" na aba Gastos) fica fora do gráfico e dos totais.
+  const emEur = dados.gastos.filter((g) => g.moeda === "EUR" && g.no_grafico !== false);
+  const outras = dados.gastos.filter((g) => g.moeda !== "EUR" && g.no_grafico !== false).length;
   const saidas = emEur.filter((g) => Number(g.valor) < 0);
   const entradas = emEur.filter((g) => Number(g.valor) > 0);
   const totSai = -saidas.reduce((s, g) => s + Number(g.valor), 0);
