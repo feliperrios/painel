@@ -774,6 +774,27 @@ export default function App() {
   const [semLado, setSemLadoBase] = useState(() => { try { return localStorage.getItem("orbe_painel_semlado") === "1"; } catch { return false; } });
   const setSemLado = (f) => setSemLadoBase((v) => { const n = typeof f === "function" ? f(v) : f; try { localStorage.setItem("orbe_painel_semlado", n ? "1" : "0"); } catch { /* ignora */ } return n; });
 
+  // Quantas vezes cada módulo foi aberto (por pessoa, neste aparelho): o Início mostra os mais usados primeiro.
+  const [usos, setUsos] = useState({});
+  useEffect(() => { if (!user?.id) return; try { setUsos(JSON.parse(localStorage.getItem("orbe_painel_usos_" + user.id)) || {}); } catch { setUsos({}); } }, [user?.id]);
+  // Tela cheia do módulo aberto: tenta a tela cheia do navegador; onde não existe (iPhone), o quadro cobre a janela.
+  const [cheia, setCheia] = useState(false);
+  const mudarCheia = (v) => {
+    setCheia(v);
+    try {
+      if (v && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      if (!v && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } catch { /* sem tela cheia do navegador: fica só o quadro */ }
+  };
+  useEffect(() => {
+    if (!cheia) return;
+    const tecla = (e) => { if (e.key === "Escape") mudarCheia(false); };
+    const saiu = () => { if (!document.fullscreenElement) setCheia(false); };
+    window.addEventListener("keydown", tecla);
+    document.addEventListener("fullscreenchange", saiu);
+    return () => { window.removeEventListener("keydown", tecla); document.removeEventListener("fullscreenchange", saiu); };
+  }, [cheia]);
+
   const avisar = useCallback((msg, ok = false) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 4500); }, []);
 
   useEffect(() => {
@@ -905,8 +926,16 @@ export default function App() {
     </div>
   );
 
-  const cards = master ? [...modulos, { id: "gerencia", nome: t("Gerência"), descricao: t("Acessos de todos") }] : modulos;
-  const abrir = (m) => { setAberto(m); setAba("mod"); window.scrollTo(0, 0); };
+  const todos = master ? [...modulos, { id: "gerencia", nome: t("Gerência"), descricao: t("Acessos de todos") }] : modulos;
+  // Início: mais usados primeiro (empate mantém a ordem do catálogo). Barra lateral: ordem alfabética no idioma escolhido.
+  const cards = todos.map((m, i) => [m, i]).sort((a, b) => (usos[b[0].id] || 0) - (usos[a[0].id] || 0) || a[1] - b[1]).map(([m]) => m);
+  const naLateral = [...todos].sort((a, b) => a.nome.localeCompare(b.nome, LANG));
+  const abrir = (m) => {
+    setAberto(m); setAba("mod"); window.scrollTo(0, 0);
+    if (aberto?.id === m.id) return;
+    setUsos((u) => { const n = { ...u, [m.id]: (u[m.id] || 0) + 1 }; try { localStorage.setItem("orbe_painel_usos_" + user.id, JSON.stringify(n)); } catch { /* ignora */ } return n; });
+  };
+  const voltarInicio = () => { if (cheia) mudarCheia(false); setAberto(null); };
   const nome = (user.name || user.email).split(" ")[0];
   const iniciais = (user.name ? user.name.split(" ").filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join("") : user.email.slice(0, 2)).toUpperCase();
   const compHoje = comp.filter((c) => mesmoDia(c.quando));
@@ -928,9 +957,12 @@ export default function App() {
         {aberto && <button className="ghost lat-bt" onClick={() => mudarLateral(!lateral)} aria-label={lateral ? t("Recolher módulos") : t("Mostrar módulos")} aria-expanded={lateral} title={lateral ? t("Recolher módulos") : t("Mostrar módulos")}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M9 4v16" stroke="currentColor" strokeWidth="1.8" />{lateral && <rect x="4" y="5" width="4.2" height="14" rx="1.5" fill="currentColor" opacity=".5" />}</svg>
         </button>}
-        <button className="ghost logobtn" onClick={() => setAberto(null)} aria-label={t("Início")}><Logo /></button>
+        <button className="ghost logobtn" onClick={voltarInicio} aria-label={t("Início")}><Logo /></button>
         {aberto && <b className="top-nome">{aberto.nome}</b>}
-        {aberto && aberto.id !== "gerencia" && <button className="ghost lat-bt hide-m" style={{ marginLeft: "auto" }} onClick={() => setSemLado((v) => !v)} aria-pressed={semLado}
+        {aberto && <button className="ghost lat-bt cheia-bt" onClick={() => { setAba("mod"); mudarCheia(true); }} aria-label={t("Tela cheia")} title={t("Tela cheia")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        </button>}
+        {aberto && aberto.id !== "gerencia" && <button className="ghost lat-bt hide-m" onClick={() => setSemLado((v) => !v)} aria-pressed={semLado}
           aria-label={semLado ? t("Mostrar Agenda e To-do") : t("Esconder Agenda e To-do")} title={semLado ? t("Mostrar Agenda e To-do") : t("Esconder Agenda e To-do")}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 4v16" stroke="currentColor" strokeWidth="1.8" />{!semLado && <rect x="15.8" y="5" width="4.2" height="14" rx="1.5" fill="currentColor" opacity=".5" />}</svg>
         </button>}
@@ -988,7 +1020,7 @@ export default function App() {
       ) : (
         <div className={`corpo ${lateral ? "" : "sem-lat"}`}>
         {lateral && <nav className="lat" aria-label={t("Módulos")}>
-          {cards.map((m) => (
+          {naLateral.map((m) => (
             <button key={m.id} className={`lat-i ${aberto.id === m.id ? "on" : ""}`} aria-current={aberto.id === m.id ? "page" : undefined}
               onClick={() => { abrir(m); if (window.innerWidth <= 900) mudarLateral(false); }}>
               <span style={{ color: aberto.id === m.id ? undefined : cor(m.id) }}><Ic k={m.id} size={18} /></span>{m.nome}
@@ -1002,7 +1034,7 @@ export default function App() {
               <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{tx}</button>
             ))}
           </div>}
-          <section className={`bn main ${aba === "mod" || aberto.id === "gerencia" ? "" : "hide-m"} ${aberto.id === "gerencia" ? "flat" : ""} ${aberto.url && !["agenda", "gerencia", "ias"].includes(aberto.id) ? "app" : ""}`}>
+          <section className={`bn main ${cheia ? "cheia" : ""} ${aba === "mod" || aberto.id === "gerencia" ? "" : "hide-m"} ${aberto.id === "gerencia" ? "flat" : ""} ${aberto.url && !["agenda", "gerencia", "ias"].includes(aberto.id) ? "app" : ""}`}>
             {aberto.id === "agenda" ? <AgendaCompleta comp={comp} acoes={acoes} />
               : aberto.id === "gerencia" ? <Gerencia modulos={catalogo} avisar={avisar} recarregarModulos={() => carregar(user)} />
               : aberto.id === "ias" ? <IAs api={api} avisar={avisar} />
@@ -1011,6 +1043,9 @@ export default function App() {
               : aberto.id === "telacheia" ? <TelaCheia modulos={modulos} comp={comp} tarefas={tarefas} acoes={acoes} user={user} setUser={setUser} avisar={avisar}
                   render={(m) => m.id === "estudos" ? <Estudos avisar={avisar} master={master} semLado={false} setSemLado={() => {}} /> : m.id === "financeiro" ? <Financeiro api={api} avisar={avisar} /> : m.id === "ias" ? <IAs api={api} avisar={avisar} /> : <ModuloExterno m={m} />} />
               : <ModuloExterno m={aberto} />}
+            {cheia && <button className="cheia-sair" onClick={() => mudarCheia(false)} aria-label={t("Sair da tela cheia")} title={t("Sair da tela cheia")}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+            </button>}
           </section>
           {aberto.id !== "gerencia" && <aside className={`col ${semLado ? "esconde-d" : ""}`}>
             <div className={aba === "agenda" ? "" : "hide-m"}><AgendaLado comp={comp} acoes={acoes} /></div>

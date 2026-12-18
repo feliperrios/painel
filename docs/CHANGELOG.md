@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.15.0 beta — 18/12/2026
+- Início: cards ordenados pelos mais abertos (contagem por pessoa em localStorage `orbe_painel_usos_<uid>`, por aparelho; empate mantém a ordem do catálogo; o 1º card grande é o mais usado). Reabrir o módulo já aberto não conta.
+- Barra lateral: módulos em ordem alfabética no idioma escolhido (`localeCompare(LANG)`).
+- Botão Tela cheia no topo do módulo aberto: tenta a tela cheia do navegador e o quadro do módulo cobre a janela (`.bn.main.cheia`; no iPhone, sem API de tela cheia, só o quadro). Sai pelo botão no canto, Esc, ou ao voltar ao Início. Sem SQL.
+
 ## 0.14.1 beta — 17/12/2026
 - Auditoria 17/12: `vercel.json` com cabeçalhos (CSP `frame-ancestors 'none'`, X-Frame-Options DENY, nosniff, Referrer-Policy) — ninguém embute o Painel; o Painel continua embutindo os apps. `package.json` alinhado com version.js.
 - SQL `2026-12-17_v090_auditoria.sql` (banco Orbe Hub): search_path fixo em `et_member_guard`; 11 índices em chaves estrangeiras; 12 políticas RLS com `(select auth.uid())`/`(select auth.jwt())` (mesma regra, avaliada 1x por consulta); políticas do bucket `fitflow` exigem `painel.tem_acesso('fitflow')`; pg_cron + job diário `medicamentos_auditoria_12m` (Doses, retenção 12 meses).

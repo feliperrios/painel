@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.15.0",
+    data: "18/12/2026",
+    itens: ["Início: os módulos que você mais abre aparecem primeiro (contagem guardada neste aparelho).", "Barra lateral com os módulos em ordem alfabética.", "Novo botão de tela cheia no topo do módulo aberto. Para sair: botão no canto ou Esc."],
+  },
+  {
     versao: "0.14.1",
     data: "17/12/2026",
     itens: ["Ajustes de segurança e desempenho depois da auditoria (nada muda no uso)."],
