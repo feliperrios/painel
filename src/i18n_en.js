@@ -1,5 +1,7 @@
 // Traduções para inglês (en-US). A chave é o texto em português do código; o que faltar aqui aparece em português.
 export default {
+  "Data fim": "End date",
+  "sem fim": "no end",
   "Você tem dados não salvos nesta conta. Descartar e abrir outra?": "You have unsaved changes in this bill. Discard them and open another?",
   "Descartar o que foi digitado nesta conta?": "Discard what you typed in this bill?",
   "Editar {0}": "Edit {0}",

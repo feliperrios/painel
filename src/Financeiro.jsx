@@ -37,12 +37,15 @@ const chaveConta = (api) => `orbe_fin_conta_${api.usuario()?.id || ""}`;
 const lerConta = (api) => { try { return JSON.parse(localStorage.getItem(chaveConta(api)) || "null"); } catch { return null; } };
 const CAMPOS = Object.keys(VAZIA);
 const mudou = (r) => !!r && CAMPOS.some((k) => String(r.form[k] ?? "") !== String(r.orig[k] ?? ""));
+// Último mês da conta (uma vez = o próprio mês; sem fim = "9999" para ir ao final ao ordenar).
+const fimDe = (c) => (c.repete === "unica" ? c.inicio : c.fim || "9999");
 // Ordenação da tabela ao clicar no cabeçalho.
 const ORDEM = {
   pago: (a, b) => Number(a.pago) - Number(b.pago),
   nome: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
   vence: (a, b) => a.vence.localeCompare(b.vence),
   repete: (a, b) => (PASSO[a.repete] || 99) - (PASSO[b.repete] || 99),
+  fim: (a, b) => fimDe(a).localeCompare(fimDe(b)),
   categoria: (a, b) => (a.categoria || "").localeCompare(b.categoria || "", "pt-BR"),
   valor: (a, b) => a.moeda.localeCompare(b.moeda) || Number(a.valor) - Number(b.valor),
 };
@@ -207,24 +210,25 @@ function Contas({ api, avisar }) {
           <p className="mu small">{!contas.length ? t("Nenhuma conta ainda. Toque em \"+ Conta\".") : filtro ? t("Nenhuma conta nesse grupo.") : t("Nenhuma conta vence neste mês.")}</p>
         ) : (
           <table>
-            <thead><tr>{th("pago", t("Pago"))}{th("nome", t("Conta"))}{th("vence", t("Vence"))}{th("repete", t("Repete"), "hide-m")}{th("categoria", t("Categoria"), "hide-m")}{th("valor", t("Valor"), "num-c")}<th><span className="sr">{t("Editar")}</span></th></tr></thead>
+            <thead><tr>{th("pago", t("Pago"))}{th("nome", t("Conta"))}{th("vence", t("Vence"))}{th("repete", t("Repete"), "hide-m")}{th("fim", t("Data fim"), "hide-m")}{th("categoria", t("Categoria"), "hide-m")}{th("valor", t("Valor"), "num-c")}<th><span className="sr">{t("Editar")}</span></th></tr></thead>
             <tbody>
               {visiveis.map((l) => (<Fragment key={l.id}>
                 <tr className={l.pago ? "pago" : ""}>
                   <td><input type="checkbox" checked={l.pago} onChange={() => marcar(l)} aria-label={t("{0} paga", l.nome)} /></td>
                   <td><button className="fin-nome" onClick={() => abrirForm(l)} title={t("Editar")}>{l.nome}</button></td>
                   <td className={l.sit === "atrasada" ? "atr" : ""}>{l.vence.slice(8)}/{l.vence.slice(5, 7)}</td>
-                  <td className="mu hide-m">{REPETE[l.repete]}{l.fim ? t(" até {0}/{1}", l.fim.slice(5), l.fim.slice(0, 4)) : ""}</td>
+                  <td className="mu hide-m">{REPETE[l.repete]}</td>
+                  <td className="mu hide-m">{fimDe(l) === "9999" ? t("sem fim") : `${fimDe(l).slice(5)}/${fimDe(l).slice(0, 4)}`}</td>
                   <td className="mu hide-m">{l.categoria || ""}</td>
                   <td className="num-c">{dinheiro(l.valor, l.moeda)}</td>
                   <td><button className="ghost" onClick={() => abrirForm(l)} aria-label={t("Editar {0}", l.nome)} title={t("Editar")}>✎</button></td>
                 </tr>
-                {form?.id === l.id && <tr className="fin-edit"><td colSpan={7}>{caixa}</td></tr>}
+                {form?.id === l.id && <tr className="fin-edit"><td colSpan={8}>{caixa}</td></tr>}
               </Fragment>))}
             </tbody>
             <tfoot>
-              <tr><td colSpan={3} className="mu">{t("Total do mês")}</td><td colSpan={4} className="num-c">{txtTotais(linhas)}</td></tr>
-              <tr><td colSpan={3} className="mu">{t("Falta pagar")}</td><td colSpan={4} className="num-c" style={{ color: "var(--ok)" }}>{txtTotais(linhas.filter((l) => !l.pago))}</td></tr>
+              <tr><td colSpan={3} className="mu">{t("Total do mês")}</td><td colSpan={5} className="num-c">{txtTotais(linhas)}</td></tr>
+              <tr><td colSpan={3} className="mu">{t("Falta pagar")}</td><td colSpan={5} className="num-c" style={{ color: "var(--ok)" }}>{txtTotais(linhas.filter((l) => !l.pago))}</td></tr>
             </tfoot>
           </table>
         )}
