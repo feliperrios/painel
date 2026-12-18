@@ -1,11 +1,13 @@
 // Traduções para inglês (en-US). A chave é o texto em português do código; o que faltar aqui aparece em português.
 export default {
+  "No gráfico": "In chart",
+  "{0} no gráfico do Resumo": "{0} in the Summary chart",
+  "Desmarque para tirar o lançamento do gráfico e dos totais do Resumo.": "Untick to leave this entry out of the Summary chart and totals.",
   "Data fim": "End date",
   "sem fim": "no end",
   "Você tem dados não salvos nesta conta. Descartar e abrir outra?": "You have unsaved changes in this bill. Discard them and open another?",
   "Descartar o que foi digitado nesta conta?": "Discard what you typed in this bill?",
   "Editar {0}": "Edit {0}",
-  "no gráfico": "in chart",
   " ({0} pendentes/recusados fora)": " ({0} pending/declined left out)",
   " Ele sai também do Google Agenda.": " It is also removed from Google Calendar.",
   " até {0}/{1}": " until {0}/{1}",

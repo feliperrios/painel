@@ -444,7 +444,6 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 @media (max-width: 480px) { .top .ver { display: none; } .top .pref { margin-left: auto; gap: 6px; } .top .cheia-bt ~ .pref { margin-left: 0; } .tema-bt { width: 32px; height: 32px; } .lang button { padding: 3px 7px; } }
 .fin-th { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .fin-tab th.num-c .fin-th { font-family: inherit; }
-.gas-graf { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .fin-tab tr.fin-edit > td { padding: 4px 0 12px; border-top: 0; }
 .fin-tab tr.fin-edit .fin-form { margin: 0; text-align: left; font-family: inherit; }

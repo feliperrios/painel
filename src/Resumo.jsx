@@ -122,7 +122,7 @@ export default function Resumo({ api, avisar }) {
 
   if (!dados) return <p className="mu small">{t("Carregando…")}</p>;
   // Gráfico e totais em € (gastos em outra moeda ficam fora e são avisados).
-  // Mov. interna desmarcada ("no gráfico" na aba Gastos) fica fora do gráfico e dos totais.
+  // Lançamento desmarcado ("No gráfico" na aba Gastos) fica fora do gráfico e dos totais.
   const emEur = dados.gastos.filter((g) => g.moeda === "EUR" && g.no_grafico !== false);
   const outras = dados.gastos.filter((g) => g.moeda !== "EUR" && g.no_grafico !== false).length;
   const saidas = emEur.filter((g) => Number(g.valor) < 0);

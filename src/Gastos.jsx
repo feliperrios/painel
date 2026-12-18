@@ -7,7 +7,6 @@ import { mesDe, somaMes, nomeMes, dinheiro } from "./Financeiro.jsx";
 // Marque os gastos e toque no card da categoria. Ao registrar, cada remetente guarda a categoria (regra) para as próximas importações.
 const S = { schema: "financeiro" };
 const IGNORAR = "Ignorar"; // não registra o gasto, mas guarda a regra (ex.: transferência entre suas contas)
-export const INTERNA = /interna/i; // categorias de movimentação interna ("mov. interna"): checkbox "no gráfico"
 const PADRAO = ["Mercado", "Lazer", "Transporte", "Assinaturas", "Casa", "Saúde", "Entrada", IGNORAR];
 const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const somaTxt = (lista) => {
@@ -287,7 +286,7 @@ export default function Gastos({ api, avisar }) {
       setGastos((xs) => xs.map((x) => (x.id === g.id ? { ...x, categoria } : x))); }
     catch (e) { avisar(e.message); }
   };
-  // Mov. interna: escolhe se o gasto entra no gráfico do Resumo.
+  // Caixinha "No gráfico": escolhe se o lançamento entra no gráfico e nos totais do Resumo.
   const grafico = async (g) => {
     const no_grafico = g.no_grafico === false;
     setGastos((xs) => xs.map((x) => (x.id === g.id ? { ...x, no_grafico } : x)));
@@ -374,7 +373,7 @@ export default function Gastos({ api, avisar }) {
           </div>
           <div className="fin-tab">
             <table>
-              <thead><tr><th>{t("Data")}</th><th>{t("Descrição")}</th><th>{t("Categoria")}</th><th className="num-c">{t("Valor")}</th><th></th></tr></thead>
+              <thead><tr><th>{t("Data")}</th><th>{t("Descrição")}</th><th>{t("Categoria")}</th><th className="num-c">{t("Valor")}</th><th title={t("Desmarque para tirar o lançamento do gráfico e dos totais do Resumo.")}>{t("No gráfico")}</th><th></th></tr></thead>
               <tbody>
                 {vis.map((g) => (
                   <tr key={g.id}>
@@ -382,14 +381,14 @@ export default function Gastos({ api, avisar }) {
                     <td><b>{g.descricao}</b></td>
                     <td><select className="gas-cat" value={g.categoria} onChange={(e) => mudar(g, e.target.value)} aria-label={t("Categoria de {0}", g.descricao)}>
                       {ordem(new Set([...cats, g.categoria])).map((c) => <option key={c} value={c}>{t(c)}</option>)}
-                    </select>
-                    {INTERNA.test(g.categoria) && <label className="gas-graf small mu"><input type="checkbox" checked={g.no_grafico !== false} onChange={() => grafico(g)} />{t("no gráfico")}</label>}</td>
+                    </select></td>
                     <td className="num-c" style={g.valor > 0 ? { color: "var(--ok)" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>
+                    <td><input type="checkbox" checked={g.no_grafico !== false} onChange={() => grafico(g)} aria-label={t("{0} no gráfico do Resumo", g.descricao)} /></td>
                     <td><button className="ghost" onClick={() => apagar(g)} aria-label={t("Apagar {0}", g.descricao)}>×</button></td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr><td colSpan={3} className="mu">{t("Total")} {filtro ? `de ${filtro}` : t("do mês")}</td><td className="num-c">{somaTxt(vis)}</td><td /></tr></tfoot>
+              <tfoot><tr><td colSpan={3} className="mu">{t("Total")} {filtro ? `de ${filtro}` : t("do mês")}</td><td className="num-c">{somaTxt(vis)}</td><td colSpan={2} /></tr></tfoot>
             </table>
           </div>
         </>
