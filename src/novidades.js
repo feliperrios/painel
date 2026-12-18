@@ -3,7 +3,7 @@ export const NOVIDADES = [
   {
     versao: "0.16.0",
     data: "18/12/2026",
-    itens: ["Financeiro / Contas: \"+ Conta\" não apaga mais o que você digitou. O rascunho fica guardado neste aparelho (até trocando de aba) e só é descartado se você confirmar.", "Contas a vencer: botão ✎ em cada linha para editar valor e demais dados da conta.", "Contas a vencer: toque no título de uma coluna para ordenar (de novo inverte).", "Gastos: nas categorias \"mov. interna\", caixinha \"no gráfico\" escolhe se o gasto entra no gráfico e nos totais do Resumo."],
+    itens: ["Financeiro / Contas: \"+ Conta\" não apaga mais o que você digitou. O rascunho fica guardado neste aparelho (até trocando de aba) e só é descartado se você confirmar.", "Contas a vencer: tocar no nome (ou no ✎) abre a caixa de edição logo abaixo da conta, sem subir a tela.", "Contas a vencer: toque no título de uma coluna para ordenar (de novo inverte).", "Gastos: nas categorias \"mov. interna\", caixinha \"no gráfico\" escolhe se o gasto entra no gráfico e nos totais do Resumo."],
   },
   {
     versao: "0.15.0",

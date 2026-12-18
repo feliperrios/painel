@@ -2,7 +2,7 @@
 
 ## 0.16.0 beta — 18/12/2026
 - CRÍTICO: "+ Conta" com o formulário aberto zerava a conta digitada. Agora o formulário vira rascunho em localStorage `orbe_fin_conta_<uid>` (sobrevive a troca de aba/recarregar); "+ Conta" com conta nova aberta só foca o formulário; abrir outra conta ou Cancelar com dados alterados pede confirmação.
-- Contas a vencer: botão ✎ por linha para editar (o nome também abre); cabeçalhos clicáveis ordenam (2º clique inverte, `aria-sort`).
+- Contas a vencer: editar abre a caixa logo abaixo da linha da conta (nome ou ✎; conta fora da lista/nova fica no topo); cabeçalhos clicáveis ordenam (2º clique inverte, `aria-sort`).
 - Gastos: categorias que contêm "interna" ganham a caixinha "no gráfico"; desmarcada, o gasto sai do gráfico e dos totais do Resumo. SQL `2026-12-18_v100_no_grafico.sql` (coluna `financeiro.gastos.no_grafico`) ANTES do merge.
 
 ## 0.15.0 beta — 18/12/2026

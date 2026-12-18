@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { t, LANG } from "./i18n.js";
 import Gastos from "./Gastos.jsx";
 import Resumo, { RegrasMetas } from "./Resumo.jsx";
@@ -118,7 +118,7 @@ function Contas({ api, avisar }) {
     if (mudou(rasc) && !confirm(t("Você tem dados não salvos nesta conta. Descartar e abrir outra?"))) return;
     const f = c ? { ...VAZIA, ...c, valor: mascara(Number(c.valor).toFixed(2)), dia: String(c.dia), fim: c.fim || "", categoria: c.categoria || "" } : { ...VAZIA, inicio: mes };
     setRasc({ form: f, orig: f });
-    setTimeout(() => document.querySelector(".fin-form")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+    setTimeout(() => document.querySelector(".fin-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
   };
   const cancelar = () => { if (!mudou(rasc) || confirm(t("Descartar o que foi digitado nesta conta?"))) setRasc(null); };
   const ordenar = (col) => setOrd((o) => ({ col, dir: o.col === col ? -o.dir : 1 }));
@@ -154,6 +154,26 @@ function Contas({ api, avisar }) {
   };
   const campo = (k) => ({ value: form[k], onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
 
+  // Editar abre a caixa logo abaixo da linha da conta (sem subir a tela); conta nova ou fora da lista, no topo.
+  const emLinha = !!form?.id && visiveis.some((l) => l.id === form.id);
+  const caixa = form && (
+        <form className="fin-form" onSubmit={salvar}>
+          <label>{t("Conta")}<input required maxLength={80} {...campo("nome")} placeholder={t("Aluguel")} /></label>
+          <label>{t("Valor")}<input required inputMode="numeric" value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: mascara(e.target.value) }))} placeholder="930,00" /></label>
+          <label>{t("Moeda")}<select {...campo("moeda")}><option value="EUR">{t("€ euro")}</option><option value="BRL">{t("R$ real")}</option></select></label>
+          <label>{t("Vence no dia")}<input required type="number" min="1" max="31" {...campo("dia")} /></label>
+          <label>{t("Repete")}<select {...campo("repete")}>{Object.entries(REPETE).map(([k, tx]) => <option key={k} value={k}>{tx}</option>)}</select></label>
+          <label>{form.repete === "unica" ? t("Mês") : t("Começa em")}<input required type="month" {...campo("inicio")} /></label>
+          {form.repete !== "unica" && <label>{t("Termina em")} <span className="mu">{t("(opcional)")}</span><input type="month" {...campo("fim")} /></label>}
+          <label>{t("Categoria")} <span className="mu">{t("(opcional)")}</span><input maxLength={40} {...campo("categoria")} placeholder={t("Casa")} /></label>
+          <div className="fin-acoes">
+            <button className="btn sm" disabled={salvando}>{salvando ? t("Salvando…") : t("Salvar")}</button>
+            <button type="button" className="ghost" onClick={cancelar}>{t("Cancelar")}</button>
+            {form.id && <button type="button" className="ghost fin-del" onClick={apagar}>{t("Apagar conta")}</button>}
+          </div>
+        </form>
+  );
+
   return (
     <div className="fin">
       <div className="fin-h">
@@ -180,23 +200,7 @@ function Contas({ api, avisar }) {
         })}
       </div>
 
-      {form && (
-        <form className="fin-form" onSubmit={salvar}>
-          <label>{t("Conta")}<input required maxLength={80} {...campo("nome")} placeholder={t("Aluguel")} /></label>
-          <label>{t("Valor")}<input required inputMode="numeric" value={form.valor} onChange={(e) => setForm((f) => ({ ...f, valor: mascara(e.target.value) }))} placeholder="930,00" /></label>
-          <label>{t("Moeda")}<select {...campo("moeda")}><option value="EUR">{t("€ euro")}</option><option value="BRL">{t("R$ real")}</option></select></label>
-          <label>{t("Vence no dia")}<input required type="number" min="1" max="31" {...campo("dia")} /></label>
-          <label>{t("Repete")}<select {...campo("repete")}>{Object.entries(REPETE).map(([k, tx]) => <option key={k} value={k}>{tx}</option>)}</select></label>
-          <label>{form.repete === "unica" ? t("Mês") : t("Começa em")}<input required type="month" {...campo("inicio")} /></label>
-          {form.repete !== "unica" && <label>{t("Termina em")} <span className="mu">{t("(opcional)")}</span><input type="month" {...campo("fim")} /></label>}
-          <label>{t("Categoria")} <span className="mu">{t("(opcional)")}</span><input maxLength={40} {...campo("categoria")} placeholder={t("Casa")} /></label>
-          <div className="fin-acoes">
-            <button className="btn sm" disabled={salvando}>{salvando ? t("Salvando…") : t("Salvar")}</button>
-            <button type="button" className="ghost" onClick={cancelar}>{t("Cancelar")}</button>
-            {form.id && <button type="button" className="ghost fin-del" onClick={apagar}>{t("Apagar conta")}</button>}
-          </div>
-        </form>
-      )}
+      {form && !emLinha && caixa}
 
       <div className="fin-tab">
         {contas === null ? <p className="mu small">{t("Carregando…")}</p> : !visiveis.length ? (
@@ -205,8 +209,8 @@ function Contas({ api, avisar }) {
           <table>
             <thead><tr>{th("pago", t("Pago"))}{th("nome", t("Conta"))}{th("vence", t("Vence"))}{th("repete", t("Repete"), "hide-m")}{th("categoria", t("Categoria"), "hide-m")}{th("valor", t("Valor"), "num-c")}<th><span className="sr">{t("Editar")}</span></th></tr></thead>
             <tbody>
-              {visiveis.map((l) => (
-                <tr key={l.id} className={l.pago ? "pago" : ""}>
+              {visiveis.map((l) => (<Fragment key={l.id}>
+                <tr className={l.pago ? "pago" : ""}>
                   <td><input type="checkbox" checked={l.pago} onChange={() => marcar(l)} aria-label={t("{0} paga", l.nome)} /></td>
                   <td><button className="fin-nome" onClick={() => abrirForm(l)} title={t("Editar")}>{l.nome}</button></td>
                   <td className={l.sit === "atrasada" ? "atr" : ""}>{l.vence.slice(8)}/{l.vence.slice(5, 7)}</td>
@@ -215,7 +219,8 @@ function Contas({ api, avisar }) {
                   <td className="num-c">{dinheiro(l.valor, l.moeda)}</td>
                   <td><button className="ghost" onClick={() => abrirForm(l)} aria-label={t("Editar {0}", l.nome)} title={t("Editar")}>✎</button></td>
                 </tr>
-              ))}
+                {form?.id === l.id && <tr className="fin-edit"><td colSpan={7}>{caixa}</td></tr>}
+              </Fragment>))}
             </tbody>
             <tfoot>
               <tr><td colSpan={3} className="mu">{t("Total do mês")}</td><td colSpan={4} className="num-c">{txtTotais(linhas)}</td></tr>

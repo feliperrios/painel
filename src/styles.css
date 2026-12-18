@@ -446,3 +446,5 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 .fin-tab th.num-c .fin-th { font-family: inherit; }
 .gas-graf { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fin-tab tr.fin-edit > td { padding: 4px 0 12px; border-top: 0; }
+.fin-tab tr.fin-edit .fin-form { margin: 0; text-align: left; font-family: inherit; }
