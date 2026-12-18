@@ -6,6 +6,7 @@ import { mesDe, somaMes, nomeMes, dinheiro } from "./Financeiro.jsx";
 // Gastos do extrato (CSV do Revolut). Importar: lista à esquerda (estilo opção 1) + cards de categoria à direita (opção 4).
 // Marque os gastos e toque no card da categoria. Ao registrar, cada remetente guarda a categoria (regra) para as próximas importações.
 const S = { schema: "financeiro" };
+const SEM = "Sem categoria"; // salvar sem rotular (não grava regra do remetente)
 const IGNORAR = "Ignorar"; // não registra o gasto, mas guarda a regra (ex.: transferência entre suas contas)
 const PADRAO = ["Mercado", "Lazer", "Transporte", "Assinaturas", "Casa", "Saúde", "Entrada", IGNORAR];
 const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -57,13 +58,17 @@ function Seletor({ rotulo, categorias, lista, onEscolher, onNova, onApagar, toda
 
 // Conferência em andamento fica guardada neste aparelho (gastos sem categoria). Os categorizados vão direto para o banco.
 const chaveRascunho = (api) => `orbe_fin_rascunho_${api.usuario()?.id || ""}`;
+// Rascunho também no banco (financeiro.rascunhos), para continuar em outro aparelho; o do aparelho fica de reserva.
+const lerRascunhoBanco = async (api) => (await api.db("rascunhos?select=dados", S))[0]?.dados || null;
+// Entre o rascunho do banco e o do aparelho, vale o mais recente.
+const maisNovo = (a, b) => (!a ? b : !b ? a : (a.em || 0) >= (b.em || 0) ? a : b);
 export const lerRascunho = (api) => { try { return JSON.parse(localStorage.getItem(chaveRascunho(api)) || "null"); } catch { return null; } };
 const pendente = (g) => !g.salvo && g.categoria !== IGNORAR;
 const chaveFinal = (g) => (g.print ? `print|${g.data}|${Number(g.valor)}|${String(g.descricao).trim()}`.slice(0, 300) : g.chave);
 const linhaBanco = (g, categoria) => ({ data: g.data, descricao: String(g.descricao).trim(), valor: Number(g.valor), moeda: g.moeda, categoria, chave: chaveFinal(g) });
 
-function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
-  const rasc = lerRascunho(api);
+function Importar({ api, avisar, fechar, cats, nova, apagarCat, inicial }) {
+  const [rasc] = useState(() => maisNovo(inicial, lerRascunho(api)));
   const [itens, setItens] = useState(rasc?.itens || null); // linhas do extrato nesta conferência
   const [info, setInfo] = useState(rasc?.info || "");
   const [sel, setSel] = useState(new Set());   // índices marcados
@@ -73,20 +78,37 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
   const invalido = (g) => !/^\d{4}-\d{2}-\d{2}$/.test(g.data) || !String(g.descricao).trim() || !Number.isFinite(Number(g.valor));
 
   // Guarda a conferência neste aparelho a cada mudança (some quando não sobra nada pendente).
+  // E no banco, 1 s depois da última mudança.
+  // E no banco, 1 s depois da última mudança (ou na hora, ao sair da tela).
+  const primeiro = useRef(true);
+  const enviar = useRef(null);
   useEffect(() => {
+    const tem = itens?.some(pendente);
+    const dados = { itens, info, em: Date.now() };
     try {
-      if (itens?.some(pendente)) localStorage.setItem(chaveRascunho(api), JSON.stringify({ itens, info }));
+      if (tem) localStorage.setItem(chaveRascunho(api), JSON.stringify(dados));
       else localStorage.removeItem(chaveRascunho(api));
     } catch { /* sem armazenamento */ }
-  }, [itens, info, api]);
+    if (primeiro.current) { primeiro.current = false; if (inicial === rasc || itens === null) return; }
+    enviar.current = () => {
+      enviar.current = null;
+      (tem ? api.db("rascunhos?on_conflict=user_id", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: { dados, atualizado: new Date().toISOString() } })
+        : api.db("rascunhos?user_id=not.is.null", { ...S, method: "DELETE" })
+      ).catch((e) => avisar(t("Conferência não sincronizou (fica neste aparelho): {0}", e.message)));
+    };
+    const id = setTimeout(() => enviar.current?.(), 1000);
+    return () => clearTimeout(id);
+  }, [itens, info, api, avisar, inicial, rasc]);
+  useEffect(() => () => enviar.current?.(), []);
 
   // Grava no banco já com a categoria (e a regra do remetente). "Ignorar" tira do banco se já estava lá.
   const gravar = async (lista, c) => {
     if (c === IGNORAR) {
       for (const g of lista.filter((x) => x.salvo)) await api.db(`gastos?chave=eq.${encodeURIComponent(chaveFinal(g))}`, { ...S, method: "DELETE" });
     } else {
-      await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: lista.map((g) => linhaBanco(g, c)) });
+      await api.db("gastos?on_conflict=user_id,chave", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: lista.map((g) => linhaBanco(g, c === SEM ? g.categoria || SEM : c)) });
     }
+    if (c === SEM) return;
     const regras = [...new Set(lista.map((g) => g.remetente))].map((remetente) => ({ remetente, categoria: c }));
     await api.db("regras?on_conflict=user_id,remetente", { ...S, method: "POST", prefer: "resolution=merge-duplicates", body: regras });
   };
@@ -163,17 +185,17 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
   };
 
   const marcar = (i) => setSel((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; });
-  const aplicar = async (c) => {
-    if (!sel.size) return avisar(t("Marque um ou mais gastos na lista primeiro."));
+  const aplicar = async (c, so) => {
+    if (!so && !sel.size) return avisar(t("Marque um ou mais gastos na lista primeiro."));
     // Os outros sem categoria do mesmo remetente vão junto (a regra já vale para eles).
     const rems = new Set([...sel].map((i) => itens[i].remetente));
-    const alvo = new Set([...sel, ...itens.map((g, i) => (!g.categoria && !g.salvo && rems.has(g.remetente) ? i : -1)).filter((i) => i >= 0)]);
+    const alvo = so || new Set([...sel, ...itens.map((g, i) => (!g.categoria && !g.salvo && rems.has(g.remetente) ? i : -1)).filter((i) => i >= 0)]);
     const lista = [...alvo].map((i) => itens[i]);
     if (lista.some(invalido)) return avisar(t("Confira data, descrição e valor dos gastos marcados em vermelho."));
     setSalvando(true);
     try {
       await gravar(lista, c);
-      setItens((xs) => xs.map((g, i) => (alvo.has(i) ? { ...g, categoria: c, auto: false, salvo: c !== IGNORAR, chave: chaveFinal(g), print: g.print && c === IGNORAR } : g)));
+      setItens((xs) => xs.map((g, i) => (alvo.has(i) ? { ...g, categoria: c === SEM ? g.categoria || SEM : c, auto: false, salvo: c !== IGNORAR, chave: chaveFinal(g), print: g.print && c === IGNORAR } : g)));
       setSel(new Set());
     } catch (err) { avisar(t("Não salvou: {0}", err.message)); }
     finally { setSalvando(false); }
@@ -183,7 +205,7 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
   const salvos = (itens || []).filter((g) => g.salvo).length;
   const falta = (itens || []).filter(pendente).length;
   const concluir = () => {
-    if (falta && !confirm(t("{0} gasto{1} ainda sem categoria ficam guardados neste aparelho para você continuar depois. Sair?", falta, falta === 1 ? "" : "s"))) return;
+    if (falta && !confirm(t("{0} gasto{1} ainda sem categoria ficam guardados para você continuar depois, neste ou em outro aparelho. Sair?", falta, falta === 1 ? "" : "s"))) return;
     fechar(true);
   };
 
@@ -207,6 +229,11 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
               onEscolher={aplicar} onNova={async () => { const n = await nova(); if (n) aplicar(n); }} onApagar={apagarCat} />
             <button className="ghost small" onClick={() => setSel(new Set(itens.map((g, i) => (pendente(g) && !g.categoria ? i : -1)).filter((i) => i >= 0)))}>{t("Marcar sem categoria")}</button>
             {sel.size > 0 && <button className="ghost small" onClick={() => setSel(new Set())}>{t("Limpar")}</button>}
+            {falta > 0 && <button className="ghost small" disabled={salvando} onClick={() => {
+              const alvo = new Set((sel.size ? [...sel] : itens.map((_, i) => i)).filter((i) => pendente(itens[i])));
+              if (!alvo.size) return avisar(t("Os marcados já estão salvos."));
+              if (confirm(t("Salvar {0} gasto{1} sem categoria? Você pode pôr a categoria depois na lista de Gastos.", alvo.size, alvo.size === 1 ? "" : "s"))) aplicar(SEM, alvo);
+            }}>{sel.size ? t("Salvar marcados sem categoria") : t("Salvar todos sem categoria")}</button>}
           </div>
         ) : (
           <div className="gas-ups">
@@ -265,13 +292,16 @@ export default function Gastos({ api, avisar }) {
   const [filtro, setFiltro] = useState(null);
   const [importando, setImportando] = useState(false);
   const [exp, setExp] = useState(null); // null | { de, ate } (exportar período)
+  const [rascBanco, setRascBanco] = useState(null); // conferência pendente salva no banco (de qualquer aparelho)
 
   const ler = useCallback(async () => {
     const fim = somaMes(mes, 1);
-    const [gs, rs] = await Promise.all([
+    const [gs, rs, rb] = await Promise.all([
       api.db(`gastos?select=*&data=gte.${mes}-01&data=lt.${fim}-01&order=data.desc,descricao`, S),
       api.db("regras?select=categoria", S),
+      lerRascunhoBanco(api).catch(() => null),
     ]);
+    setRascBanco(rb);
     setGastos(gs);
     const salvas = api.usuario()?.finCats;
     setCats(salvas || [...new Set([...PADRAO, ...rs.map((r) => r.categoria), ...gs.map((g) => g.categoria)])].filter((c) => c !== IGNORAR));
@@ -339,8 +369,9 @@ export default function Gastos({ api, avisar }) {
     } catch (e) { avisar(e.message); }
   };
 
-  const rascN = (lerRascunho(api)?.itens || []).filter(pendente).length;
-  if (importando) return <Importar api={api} avisar={avisar} cats={cats} nova={nova} apagarCat={apagarCat} fechar={() => { setImportando(false); ler().catch((e) => avisar(e.message)); }} />;
+  const rasc = maisNovo(rascBanco, lerRascunho(api));
+  const rascN = (rasc?.itens || []).filter(pendente).length;
+  if (importando) return <Importar api={api} avisar={avisar} cats={cats} nova={nova} apagarCat={apagarCat} inicial={rascBanco} fechar={() => { setImportando(false); ler().catch((e) => avisar(e.message)); }} />;
   const vis = filtro ? (gastos || []).filter((g) => g.categoria === filtro) : gastos || [];
 
   return (

@@ -1,5 +1,11 @@
 // Traduções para inglês (en-US). A chave é o texto em português do código; o que faltar aqui aparece em português.
 export default {
+  "Sem categoria": "Uncategorized",
+  "Salvar marcados sem categoria": "Save selected uncategorized",
+  "Salvar todos sem categoria": "Save all uncategorized",
+  "Os marcados já estão salvos.": "The selected ones are already saved.",
+  "Salvar {0} gasto{1} sem categoria? Você pode pôr a categoria depois na lista de Gastos.": "Save {0} expense{1} without a category? You can set the category later in the Expenses list.",
+  "Conferência não sincronizou (fica neste aparelho): {0}": "Review did not sync (kept on this device): {0}",
   "No gráfico": "In chart",
   "{0} no gráfico do Resumo": "{0} in the Summary chart",
   "Desmarque para tirar o lançamento do gráfico e dos totais do Resumo.": "Untick to leave this entry out of the Summary chart and totals.",
@@ -329,7 +335,7 @@ export default {
   "{0} entradas": "{0} income entries",
   "{0} gasto": "{0} expense",
   "{0} gastos": "{0} expenses",
-  "{0} gasto{1} ainda sem categoria ficam guardados neste aparelho para você continuar depois. Sair?": "{0} expense{1} still without category stay saved on this device so you can continue later. Leave?",
+  "{0} gasto{1} ainda sem categoria ficam guardados para você continuar depois, neste ou em outro aparelho. Sair?": "{0} expense{1} still without category are kept so you can continue later, on this or another device. Leave?",
   "{0} paga": "{0} paid",
   "{0} pocket{1} atualizado{2}.": "{0} pocket{1} updated.",
   "{0} print{1}": "{0} screenshot{1}",
