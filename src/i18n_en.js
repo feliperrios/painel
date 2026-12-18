@@ -361,4 +361,7 @@ export default {
   "Modo claro (creme, com destaque preto e lima): toque na lua/sol no topo. A escolha fica guardada neste aparelho.": "Light mode (cream, with black and lime accents): tap the moon/sun at the top. The choice is saved on this device.",
   "Mudar para o modo claro": "Switch to light mode",
   "Mudar para o modo escuro": "Switch to dark mode",
+  "Início: os módulos que você mais abre aparecem primeiro (contagem guardada neste aparelho).": "Home: the modules you open most come first (count saved on this device).",
+  "Barra lateral com os módulos em ordem alfabética.": "Sidebar with modules in alphabetical order.",
+  "Novo botão de tela cheia no topo do módulo aberto. Para sair: botão no canto ou Esc.": "New full-screen button at the top of the open module. To exit: corner button or Esc.",
 };
