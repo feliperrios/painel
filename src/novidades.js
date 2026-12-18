@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.16.2",
+    data: "18/12/2026",
+    itens: ["Conferir extrato no celular: cada lançamento vira um cartão com data, descrição inteira, categoria e valor, sem passar da tela.", "A conferência pendente fica salva na sua conta: comece no celular e continue no computador.", "Novo botão \"Salvar todos sem categoria\" (ou só os marcados): salva sem rotular; a categoria pode ser posta depois na lista de Gastos."],
+  },
+  {
     versao: "0.16.1",
     data: "18/12/2026",
     itens: ["Gastos: a caixinha \"No gráfico\" agora aparece em todos os lançamentos. Desmarcada, o lançamento sai do gráfico e dos totais do Resumo."],

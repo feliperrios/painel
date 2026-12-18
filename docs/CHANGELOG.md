@@ -1,5 +1,10 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.16.2 beta — 18/12/2026
+- Conferir extrato no celular (≤700px): linhas da tabela viram cartões em grid (caixinha | data + × / descrição / categoria + valor); antes as colunas passavam da tela e descrição/valor sumiam.
+- Conferência pendente também no banco: tabela `financeiro.rascunhos` (1 linha por pessoa, jsonb), enviada 1 s após cada mudança e ao sair da tela; ao abrir vale o mais recente entre banco e aparelho (campo `em`). SQL `2026-12-18_v110_rascunho_extrato.sql` ANTES do merge.
+- "Salvar todos/marcados sem categoria": grava com a categoria que já tiver (regra) ou "Sem categoria", sem criar regra de remetente.
+
 ## 0.16.1 beta — 18/12/2026
 - Gastos: coluna "No gráfico" (caixinha) em TODOS os lançamentos, não só nas categorias "interna" (pedido do Felipe). Usa a mesma coluna `no_grafico` do SQL v100; sem SQL novo.
 
