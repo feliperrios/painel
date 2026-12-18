@@ -447,3 +447,19 @@ pre.blk { background: var(--s2); padding: 10px 12px; border-radius: 10px; overfl
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .fin-tab tr.fin-edit > td { padding: 4px 0 12px; border-top: 0; }
 .fin-tab tr.fin-edit .fin-form { margin: 0; text-align: left; font-family: inherit; }
+/* Conferir extrato no celular: cada lançamento vira um cartão (data + ×, descrição inteira, categoria + valor). */
+@media (max-width: 700px) {
+  .gas-lista table, .gas-lista tbody { display: block; }
+  .gas-lista tr { display: grid; grid-template-columns: 28px 1fr auto; grid-template-areas: "ck data x" "ck desc desc" "ck cat val"; gap: 6px 8px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--bd); }
+  .gas-lista td { padding: 0; border: 0; min-width: 0; }
+  .gas-lista .g-ck { grid-area: ck; align-self: start; padding-top: 4px; }
+  .gas-lista .g-data { grid-area: data; }
+  .gas-lista .g-data input { width: auto; }
+  .gas-lista .g-desc { grid-area: desc; }
+  .gas-lista .g-desc input { font-size: 16px; }
+  .gas-lista .g-cat { grid-area: cat; }
+  .gas-lista .g-cat .tag { white-space: normal; }
+  .gas-lista .g-val { grid-area: val; }
+  .gas-lista .g-x { grid-area: x; justify-self: end; }
+  .gas-topo .fin-h > div { margin-left: 0 !important; width: 100%; justify-content: space-between; }
+}

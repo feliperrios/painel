@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.16.2 beta — 18/12/2026
+- Conferir extrato no celular (≤700px): linhas da tabela viram cartões em grid (caixinha | data + × / descrição / categoria + valor); antes as colunas passavam da tela e descrição/valor sumiam. Sem SQL.
+
 ## 0.16.1 beta — 18/12/2026
 - Gastos: coluna "No gráfico" (caixinha) em TODOS os lançamentos, não só nas categorias "interna" (pedido do Felipe). Usa a mesma coluna `no_grafico` do SQL v100; sem SQL novo.
 

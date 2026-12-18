@@ -230,24 +230,24 @@ function Importar({ api, avisar, fechar, cats, nova, apagarCat }) {
               const editavel = g.print && !g.salvo;
               return (
                 <tr key={g.chave} className={sel.has(i) ? "sel" : ""} onClick={() => marcar(i)}>
-                  <td><input type="checkbox" checked={sel.has(i)} onChange={() => marcar(i)} onClick={(e) => e.stopPropagation()} aria-label={t("Marcar {0}", g.descricao)} /></td>
+                  <td className="g-ck"><input type="checkbox" checked={sel.has(i)} onChange={() => marcar(i)} onClick={(e) => e.stopPropagation()} aria-label={t("Marcar {0}", g.descricao)} /></td>
                   {editavel ? (
                     <>
-                      <td onClick={(e) => e.stopPropagation()}><input className={`gas-in ${invalido(g) ? "ruim" : ""}`} type="date" value={g.data} onChange={(e) => editar(i, "data", e.target.value)} aria-label={t("Data")} /></td>
-                      <td onClick={(e) => e.stopPropagation()}><input className="gas-in" value={g.descricao} maxLength={200} onChange={(e) => editar(i, "descricao", e.target.value)} aria-label={t("Descrição")} />{g.talvez && <span className="tag small" style={{ color: "#fde047" }}> {t("talvez já registrado")}</span>}</td>
+                      <td className="g-data" onClick={(e) => e.stopPropagation()}><input className={`gas-in ${invalido(g) ? "ruim" : ""}`} type="date" value={g.data} onChange={(e) => editar(i, "data", e.target.value)} aria-label={t("Data")} /></td>
+                      <td className="g-desc" onClick={(e) => e.stopPropagation()}><input className="gas-in" value={g.descricao} maxLength={200} onChange={(e) => editar(i, "descricao", e.target.value)} aria-label={t("Descrição")} />{g.talvez && <span className="tag small" style={{ color: "#fde047" }}> {t("talvez já registrado")}</span>}</td>
                     </>
                   ) : (
                     <>
-                      <td className="mu">{ddmm(g.data)}</td>
-                      <td><b>{g.descricao}</b></td>
+                      <td className="mu g-data">{ddmm(g.data)}</td>
+                      <td className="g-desc"><b>{g.descricao}</b></td>
                     </>
                   )}
-                  <td>{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? t("Pela regra do remetente") : ""}>{t(g.categoria)}{g.auto ? t(" · regra") : ""}{g.salvo ? " ✓" : ""}</span> : <span className="mu small">{t("sem categoria")}</span>}</td>
+                  <td className="g-cat">{g.categoria ? <span className={`tag small ${g.auto ? "gas-auto" : ""}`} title={g.auto ? t("Pela regra do remetente") : ""}>{t(g.categoria)}{g.auto ? t(" · regra") : ""}{g.salvo ? " ✓" : ""}</span> : <span className="mu small">{t("sem categoria")}</span>}</td>
                   {editavel ? (
-                    <td className="num-c" onClick={(e) => e.stopPropagation()}><input className="gas-in num" inputMode="decimal" defaultValue={String(g.valor).replace(".", ",")}
+                    <td className="num-c g-val" onClick={(e) => e.stopPropagation()}><input className="gas-in num" inputMode="decimal" defaultValue={String(g.valor).replace(".", ",")}
                       onBlur={(e) => editar(i, "valor", numeroDe(e.target.value.trim().replace(/^[+\-−–]\s*/, "")) * (e.target.value.trim().startsWith("-") ? -1 : 1))} aria-label={t("Valor (negativo = gasto)")} /></td>
-                  ) : <td className="num-c" style={g.valor > 0 ? { color: "var(--ok)" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>}
-                  <td><button className="ghost" onClick={(e) => { e.stopPropagation(); tirar(i); }} aria-label={t("Tirar {0} da lista", g.descricao)} title={t("Tirar da lista")}>×</button></td>
+                  ) : <td className="num-c g-val" style={g.valor > 0 ? { color: "var(--ok)" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>}
+                  <td className="g-x"><button className="ghost" onClick={(e) => { e.stopPropagation(); tirar(i); }} aria-label={t("Tirar {0} da lista", g.descricao)} title={t("Tirar da lista")}>×</button></td>
                 </tr>
               );
             })}
