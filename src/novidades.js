@@ -1,6 +1,11 @@
 // Notas de cada versão (aparecem uma vez para cada pessoa depois da atualização). A mais nova primeiro.
 export const NOVIDADES = [
   {
+    versao: "0.16.0",
+    data: "18/12/2026",
+    itens: ["Financeiro / Contas: \"+ Conta\" não apaga mais o que você digitou. O rascunho fica guardado neste aparelho (até trocando de aba) e só é descartado se você confirmar.", "Contas a vencer: tocar no nome (ou no ✎) abre a caixa de edição logo abaixo da conta, sem subir a tela.", "Contas a vencer: nova coluna \"Data fim\" depois de \"Repete\" (mês/ano da última cobrança, ou \"sem fim\").", "Contas a vencer: toque no título de uma coluna para ordenar (de novo inverte).", "Gastos: nas categorias \"mov. interna\", caixinha \"no gráfico\" escolhe se o gasto entra no gráfico e nos totais do Resumo."],
+  },
+  {
     versao: "0.15.0",
     data: "18/12/2026",
     itens: ["Início: os módulos que você mais abre aparecem primeiro (contagem guardada neste aparelho).", "Barra lateral com os módulos em ordem alfabética.", "Novo botão de tela cheia no topo do módulo aberto. Para sair: botão no canto ou Esc."],

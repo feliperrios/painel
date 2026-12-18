@@ -7,6 +7,7 @@ import { mesDe, somaMes, nomeMes, dinheiro } from "./Financeiro.jsx";
 // Marque os gastos e toque no card da categoria. Ao registrar, cada remetente guarda a categoria (regra) para as próximas importações.
 const S = { schema: "financeiro" };
 const IGNORAR = "Ignorar"; // não registra o gasto, mas guarda a regra (ex.: transferência entre suas contas)
+export const INTERNA = /interna/i; // categorias de movimentação interna ("mov. interna"): checkbox "no gráfico"
 const PADRAO = ["Mercado", "Lazer", "Transporte", "Assinaturas", "Casa", "Saúde", "Entrada", IGNORAR];
 const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const somaTxt = (lista) => {
@@ -286,6 +287,13 @@ export default function Gastos({ api, avisar }) {
       setGastos((xs) => xs.map((x) => (x.id === g.id ? { ...x, categoria } : x))); }
     catch (e) { avisar(e.message); }
   };
+  // Mov. interna: escolhe se o gasto entra no gráfico do Resumo.
+  const grafico = async (g) => {
+    const no_grafico = g.no_grafico === false;
+    setGastos((xs) => xs.map((x) => (x.id === g.id ? { ...x, no_grafico } : x)));
+    try { await api.db(`gastos?id=eq.${g.id}`, { ...S, method: "PATCH", body: { no_grafico } }); }
+    catch (e) { setGastos((xs) => xs.map((x) => (x.id === g.id ? { ...x, no_grafico: !no_grafico } : x))); avisar(e.message); }
+  };
   const apagar = async (g) => {
     if (!confirm(t("Apagar o gasto \"{0}\"?", g.descricao))) return;
     try { await api.db(`gastos?id=eq.${g.id}`, { ...S, method: "DELETE" }); setGastos((xs) => xs.filter((x) => x.id !== g.id)); }
@@ -374,7 +382,8 @@ export default function Gastos({ api, avisar }) {
                     <td><b>{g.descricao}</b></td>
                     <td><select className="gas-cat" value={g.categoria} onChange={(e) => mudar(g, e.target.value)} aria-label={t("Categoria de {0}", g.descricao)}>
                       {ordem(new Set([...cats, g.categoria])).map((c) => <option key={c} value={c}>{t(c)}</option>)}
-                    </select></td>
+                    </select>
+                    {INTERNA.test(g.categoria) && <label className="gas-graf small mu"><input type="checkbox" checked={g.no_grafico !== false} onChange={() => grafico(g)} />{t("no gráfico")}</label>}</td>
                     <td className="num-c" style={g.valor > 0 ? { color: "var(--ok)" } : undefined}>{dinheiro(g.valor, g.moeda)}</td>
                     <td><button className="ghost" onClick={() => apagar(g)} aria-label={t("Apagar {0}", g.descricao)}>×</button></td>
                   </tr>
