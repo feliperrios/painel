@@ -1,5 +1,8 @@
 # Painel Orbe Hub — notas de versão
 
+## 0.16.1 beta — 18/12/2026
+- Gastos: coluna "No gráfico" (caixinha) em TODOS os lançamentos, não só nas categorias "interna" (pedido do Felipe). Usa a mesma coluna `no_grafico` do SQL v100; sem SQL novo.
+
 ## 0.16.0 beta — 18/12/2026
 - CRÍTICO: "+ Conta" com o formulário aberto zerava a conta digitada. Agora o formulário vira rascunho em localStorage `orbe_fin_conta_<uid>` (sobrevive a troca de aba/recarregar); "+ Conta" com conta nova aberta só foca o formulário; abrir outra conta ou Cancelar com dados alterados pede confirmação.
 - Contas a vencer: editar abre a caixa logo abaixo da linha da conta (nome ou ✎; conta fora da lista/nova fica no topo); cabeçalhos clicáveis ordenam (2º clique inverte, `aria-sort`).
